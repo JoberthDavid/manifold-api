@@ -1,9 +1,7 @@
 from rest_framework.authentication import BaseAuthentication
 from rest_framework.exceptions import AuthenticationFailed
 
-from apps.accounts.models import User
 from apps.accounts.services import SessionService
-from apps.security.models import ServiceCredential
 from apps.security.services.service_credentials import (
     ServiceCredentialService,
 )

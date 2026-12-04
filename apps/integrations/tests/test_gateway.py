@@ -2,7 +2,6 @@ import jwt
 
 from unittest.mock import Mock, patch
 
-from django.test import TestCase
 
 from apps.integrations.exceptions import (
     IntegrationCredentialError,

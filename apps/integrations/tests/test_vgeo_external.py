@@ -1,6 +1,8 @@
 import os
 import unittest
 
+import pytest
+
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
@@ -19,6 +21,7 @@ from apps.security.services.service_credentials import (
 )
 
 
+@pytest.mark.integration
 @override_settings(ROOT_URLCONF="config.urls")
 @unittest.skipUnless(
     os.getenv("RUN_EXTERNAL_INTEGRATION_TESTS") == "1",

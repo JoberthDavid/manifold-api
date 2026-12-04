@@ -10,7 +10,6 @@ from apps.integrations.models import (
 )
 from apps.security.models import (
     Service,
-    ServiceCredential,
     ServiceTechnicalEndpoint,
     TechnicalEndpoint,
 )

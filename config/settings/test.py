@@ -1,0 +1,14 @@
+from .base import *
+
+
+# Chaves Fernet fixas, usadas só nos testes. Não protegem nada real e
+# permitem rodar a suíte sem .env (inclusive no CI).
+MANIFOLD_JWT_KEY_ENCRYPTION_KEY = "lCyNBgSRmuqtUTHb1Kp2fUz9_ICb6eTGdOE4jnrrqsk="
+MANIFOLD_CREDENTIAL_ENCRYPTION_KEY = "tKx1N7XLeZ6g5fXr5tg8HVo7Kk8Mv-8WtW2X0BBZ1ak="
+
+# Senhas com hash rápido deixam os testes mais rápidos.
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.MD5PasswordHasher",
+]
+
+EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"

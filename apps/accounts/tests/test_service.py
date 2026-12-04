@@ -412,22 +412,6 @@ class AuthenticationServiceTests(TestCase):
         self.assertIsNone(result.token)
         self.assertIsNone(result.challenge_id)
 
-    def test_login_with_invalid_credentials(self):
-        result = AuthenticationService.login(
-            "user@example.com",
-            "wrong-password",
-        )
-
-        self.assertIsInstance(result, AuthenticationResult)
-        self.assertEqual(
-            result.status,
-            AuthenticationStatus.INVALID_CREDENTIALS,
-        )
-        self.assertIsNone(result.user)
-        self.assertIsNone(result.session)
-        self.assertIsNone(result.token)
-        self.assertIsNone(result.challenge_id)
-
     def test_login_with_inactive_user(self):
         self.user.is_active = False
         self.user.save(update_fields=["is_active"])

@@ -1,8 +1,6 @@
 from django import forms
 from django.contrib import admin
-from django.http import HttpResponseRedirect
 from django.template.response import TemplateResponse
-from django.urls import path, reverse
 
 from .models import (
     JwtSigningKey,

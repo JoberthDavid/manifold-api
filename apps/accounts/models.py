@@ -90,11 +90,6 @@ class User(AbstractBaseUser, PermissionsMixin):
     def __str__(self):
         return self.email
 
-import uuid
-
-from django.conf import settings
-from django.db import models
-
 
 class Session(models.Model):
     id = models.UUIDField(

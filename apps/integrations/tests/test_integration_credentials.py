@@ -12,9 +12,6 @@ from apps.integrations.models import (
 from apps.integrations.services.api_key_fingerprint import (
     ApiKeyFingerprintService,
 )
-from apps.integrations.services.credentials import (
-    CredentialEncryptionService,
-)
 from apps.integrations.services.integration_credentials import (
     IntegrationCredentialService,
 )

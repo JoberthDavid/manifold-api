@@ -5,7 +5,6 @@ import time
 import jwt
 from django.test import TestCase
 
-from apps.security.models import JwtSigningKey
 from apps.security.services.jwt_keys import JwtSigningKeyService
 from apps.security.services.jwt_tokens import JwtTokenService
 

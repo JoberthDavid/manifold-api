@@ -181,9 +181,11 @@ class JwtVerificationServiceTests(TestCase):
 
         parts = token.split(".")
 
+        # Altera o primeiro caractere: o último carrega bits de
+        # preenchimento do base64url e trocá-lo pode não mudar a assinatura.
         modified_signature = (
-            parts[2][:-1]
-            + ("A" if parts[2][-1] != "A" else "B")
+            ("A" if parts[2][0] != "A" else "B")
+            + parts[2][1:]
         )
 
         tampered_token = ".".join(

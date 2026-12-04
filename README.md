@@ -36,7 +36,7 @@ RUN_EXTERNAL_INTEGRATION_TESTS=1 pytest -m integration  # chama o VGEO/DNIT real
 
 Os testes usam `config.settings.test`, com chaves de criptografia fictícias, e não precisam de `.env`. O `python manage.py test` também funciona, com `DJANGO_SETTINGS_MODULE=config.settings.test`.
 
-O CI (`.github/workflows/ci.yml`) roda lint, `manage.py check`, verificação de migrations pendentes e testes unitários em Python 3.12 e 3.10 a cada push na `main` e em cada pull request. Os testes de integração rodam só sob demanda, pela aba Actions (Run workflow, marcando "Rodar também os testes de integração").
+O CI (`.github/workflows/ci.yml`) roda lint, `manage.py check`, verificação de migrations pendentes e testes unitários em Python 3.10 a cada push na `main` e em cada pull request. Os testes de integração rodam só sob demanda, pela aba Actions (Run workflow, marcando "Rodar também os testes de integração").
 
 ## Documentação
 

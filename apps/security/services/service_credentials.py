@@ -1,11 +1,15 @@
 from __future__ import annotations
 
 import hashlib
+import re
 import secrets
 
 from django.utils import timezone
 
 from apps.security.models import Service, ServiceCredential
+
+
+_ROTATION_SUFFIX = re.compile(r"\s*\(\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?\)$")
 
 
 class ServiceCredentialError(Exception):
@@ -14,6 +18,7 @@ class ServiceCredentialError(Exception):
 
 class ServiceCredentialService:
     TOKEN_BYTES = 32
+    PREFIX_LENGTH = 6
 
     @classmethod
     def create(
@@ -52,10 +57,50 @@ class ServiceCredentialService:
             name=name,
             service=service,
             token_hash=token_hash,
+            token_prefix=token[: cls.PREFIX_LENGTH],
             expires_at=expires_at,
         )
 
         return credential, token
+
+    @classmethod
+    def rotate(
+        cls,
+        credential: ServiceCredential,
+    ) -> tuple[ServiceCredential, str]:
+        """
+        Troca o token: desativa a credencial e cria outra para o mesmo
+        serviço, com o nome seguido da data e hora (o nome é único por
+        serviço). Devolve a nova credencial e o token, que só existe
+        agora.
+        """
+        base = _ROTATION_SUFFIX.sub("", credential.name).strip()
+        name = f"{base} ({timezone.localtime():%Y-%m-%d %H:%M:%S})"
+        new_credential, token = cls.create(
+            name=name,
+            service=credential.service,
+            expires_at=(
+                credential.expires_at
+                if credential.expires_at and credential.expires_at > timezone.now()
+                else None
+            ),
+        )
+        cls.disable(credential)
+        return new_credential, token
+
+    @classmethod
+    def inspect(cls, token: str) -> ServiceCredential | None:
+        """A credencial do token, sem registrar uso (para o admin conferir um .env)."""
+        token = (token or "").strip()
+        if token.lower().startswith("bearer "):
+            token = token[7:].strip()
+        if not token:
+            return None
+        return (
+            ServiceCredential.objects.select_related("service")
+            .filter(token_hash=cls._hash_token(token))
+            .first()
+        )
 
     @classmethod
     def authenticate(

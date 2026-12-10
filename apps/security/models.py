@@ -93,6 +93,16 @@ class ServiceCredential(models.Model):
         max_length=64,
         unique=True,
     )
+    token_prefix = models.CharField(
+        "início do token",
+        max_length=8,
+        blank=True,
+        default="",
+        help_text=(
+            "Os primeiros caracteres do token, para reconhecer qual "
+            "credencial está num .env. Não permite reconstruir o token."
+        ),
+    )
     enabled = models.BooleanField(default=True)
     expires_at = models.DateTimeField(
         null=True,

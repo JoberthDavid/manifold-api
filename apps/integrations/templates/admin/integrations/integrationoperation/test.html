@@ -1,0 +1,45 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Início</a>
+  &rsaquo; <a href="{% url 'admin:integrations_integration_change' operation.integration.pk %}">{{ operation.integration.name }}</a>
+  &rsaquo; <a href="{% url 'admin:integrations_integrationoperation_change' operation.pk %}">{{ operation.name }}</a>
+  &rsaquo; Testar
+</div>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+  <p>Executa a operação agora, pelo mesmo caminho do gateway:
+    <code>{{ operation.http_method }} {{ operation.integration.base_url }}{{ operation.path }}</code>
+    (autenticação: {{ operation.integration.get_authentication_type_display }}{% if operation.request_schema.authentication %},
+    audience <code>{{ operation.request_schema.authentication.audience }}</code>, scopes
+    <code>{{ operation.request_schema.authentication.scopes|join:", " }}</code>{% endif %}).</p>
+
+  {% if problems %}
+    <p class="errornote">Configuração incompleta:</p>
+    <ul class="errorlist">{% for problem in problems %}<li>{{ problem }}</li>{% endfor %}</ul>
+  {% endif %}
+
+  {% if result %}
+    {% if result.ok %}
+      <p><strong>Resposta em {{ result.seconds|floatformat:2 }} s:</strong></p>
+      <pre style="max-height: 480px; overflow: auto; padding: 10px;">{{ result.response|default:"(vazia)" }}</pre>
+    {% else %}
+      <p class="errornote"><strong>Falhou em {{ result.seconds|floatformat:2 }} s:</strong> {{ result.error }}</p>
+    {% endif %}
+  {% endif %}
+
+  <form method="post">
+    {% csrf_token %}
+    <fieldset class="module aligned">
+      {% for field in form %}
+        <div class="form-row">{{ field.errors }}{{ field.label_tag }} {{ field }}
+          {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}</div>
+      {% endfor %}
+    </fieldset>
+    <div class="submit-row"><input type="submit" value="Executar" class="default"></div>
+  </form>
+</div>
+{% endblock %}

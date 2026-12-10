@@ -1,0 +1,51 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Início</a>
+  &rsaquo; <a href="{% url 'admin:security_servicecredential_changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+  &rsaquo; {{ title }}
+</div>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+  <p>Cole um token (de um .env, por exemplo) para saber de qual serviço e credencial ele é e se ainda vale.
+    O token não é guardado nem conta como uso.</p>
+
+  {% if checked %}
+    {% if not credential %}
+      <p class="errornote">Token desconhecido: não corresponde a nenhuma credencial. Confira se foi copiado inteiro
+        (43 caracteres) e sem aspas; se ele se perdeu, use "Trocar token" na credencial do serviço.</p>
+    {% else %}
+      <div class="module aligned">
+        <h2>{{ credential.service.name }} — {{ credential.name }}</h2>
+        <div class="form-row"><strong>Situação:</strong>
+          {% if not credential.enabled %}desativada (o Manifold recusa este token)
+          {% elif expired %}expirada em {{ credential.expires_at }}
+          {% elif not credential.service.enabled %}o serviço {{ credential.service.name }} está desativado
+          {% else %}ativa{% endif %}
+        </div>
+        <div class="form-row"><strong>Início do token:</strong> {{ credential.token_prefix|default:"-" }}…</div>
+        <div class="form-row"><strong>Último uso:</strong> {{ credential.last_used_at|default:"nunca" }}</div>
+        <div class="form-row"><strong>Endpoints autorizados para o serviço:</strong>
+          {% if authorized %}<ul>{% for item in authorized %}<li><code>{{ item.endpoint }}</code>{% if not item.endpoint.enabled %} (endpoint desativado){% endif %}</li>{% endfor %}</ul>
+          {% else %} nenhum: o serviço recebe 403 em qualquer chamada.{% endif %}
+        </div>
+        <div class="form-row"><a href="{% url 'admin:security_servicecredential_change' credential.pk %}">Abrir a credencial</a></div>
+      </div>
+    {% endif %}
+  {% endif %}
+
+  <form method="post" autocomplete="off">
+    {% csrf_token %}
+    <fieldset class="module aligned">
+      {% for field in form %}
+        <div class="form-row">{{ field.errors }}{{ field.label_tag }} {{ field }}
+          {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}</div>
+      {% endfor %}
+    </fieldset>
+    <div class="submit-row"><input type="submit" value="Verificar" class="default"></div>
+  </form>
+</div>
+{% endblock %}

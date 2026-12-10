@@ -62,6 +62,23 @@
 
         </div>
 
+        {% if replaced %}
+        <p style="margin-top: 15px;">
+            Este token substitui o da credencial
+            <strong>{{ replaced.name }}</strong>
+            ({{ replaced.token_prefix|default:"?" }}…), que foi desativada.
+        </p>
+        {% endif %}
+
+        <div style="margin-top: 20px;">
+            <p><strong>Como usar:</strong> o serviço {{ credential.service.name }} envia o token em cada chamada ao Manifold,
+            no cabeçalho <code>Authorization: Bearer &lt;token&gt;</code>. Coloque-o no <code>.env</code> do serviço, na variável
+            que ele usa para isso (por exemplo):</p>
+            <pre style="padding: 10px; overflow-x: auto;">MANIFOLD_SERVICE_TOKEN={{ token }}</pre>
+            <p>Depois reinicie o serviço. Para conferir mais tarde qual token está num .env, use
+            "Verificar token" na lista de credenciais (o início deste é <code>{{ credential.token_prefix }}…</code>).</p>
+        </div>
+
         <div
             class="messagelist"
             style="margin-top: 20px;"

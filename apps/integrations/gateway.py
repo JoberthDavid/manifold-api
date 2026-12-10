@@ -91,7 +91,8 @@ class IntegrationGateway:
 
         if response.status_code in (401, 403):
             raise IntegrationCredentialError(
-                "A integração rejeitou as credenciais."
+                "A integração rejeitou as credenciais "
+                f"(HTTP {response.status_code}{self._destination_detail(response)})."
             )
 
         try:
@@ -99,7 +100,8 @@ class IntegrationGateway:
 
         except requests.HTTPError as exc:
             raise IntegrationNotConfiguredError(
-                f"A integração retornou HTTP {response.status_code}."
+                f"A integração retornou HTTP {response.status_code}"
+                f"{self._destination_detail(response)}."
             ) from exc
 
         return self._parse_response(response)
@@ -242,6 +244,38 @@ class IntegrationGateway:
             request_kwargs["headers"]["Authorization"] = (
                 f"Bearer {token}"
             )
+
+    DETAIL_LIMIT = 300
+
+    @classmethod
+    def _destination_detail(cls, response) -> str:
+        """
+        O motivo dado pela API de destino, para a mensagem de erro
+        (': <detail>'), ou '' quando ela não diz nada. Corta em
+        DETAIL_LIMIT caracteres.
+        """
+        detail = ""
+        try:
+            payload = response.json()
+        except ValueError:
+            payload = None
+        if isinstance(payload, dict):
+            for key in ("detail", "message", "error", "erro"):
+                if payload.get(key):
+                    detail = payload[key]
+                    break
+            else:
+                detail = payload
+        elif payload is not None:
+            detail = payload
+        else:
+            detail = (response.text or "").strip()
+        detail = " ".join(str(detail).split())
+        if not detail:
+            return ""
+        if len(detail) > cls.DETAIL_LIMIT:
+            detail = detail[: cls.DETAIL_LIMIT] + "…"
+        return f": {detail}"
 
     @staticmethod
     def _parse_response(response):

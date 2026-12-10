@@ -25,6 +25,18 @@ python manage.py runserver 8000
 
 Por padrão o `manage.py` usa `config.settings.development`. Em produção, defina `DJANGO_SETTINGS_MODULE=config.settings.production`.
 
+## Configurar no admin
+
+Um serviço (por exemplo, o pricebook-engine) chama uma API de destino (por exemplo, o composition-engine) pelo Manifold assim:
+
+1. **Integração** (Integrations › Integrações): a API de destino, com URL base e autenticação. Com "JWT interno do Manifold", cada operação precisa de `authentication.audience` e `authentication.scopes` no schema; o admin recusa o schema incompleto.
+2. **Operação**: método, caminho no destino e schema. Ao salvar, o **endpoint técnico** (`/api/integrations/<integração>/<operação>/`) é criado sozinho, e a operação mostra a URL no Manifold. Para operações antigas, use a ação "Criar ou atualizar os endpoints técnicos das operações" na lista de integrações. O botão **Testar operação** executa a chamada e mostra a resposta ou o erro do destino.
+3. **Service** (Segurança › Services): o consumidor. Na página dele ficam as credenciais e os endpoints que ele pode chamar.
+4. **Service credential**: o token do serviço, mostrado uma única vez, com o trecho pronto para o `.env`. A lista mostra o início de cada token; **Verificar token** diz de qual credencial é um token colado; a ação **Trocar token** desativa a credencial e gera outra.
+5. **Jwt signing keys**: a chave que assina os JWT enviados aos destinos. A chave privada não aparece; use **Gerar nova chave** e a ação **Aposentar** (o admin não deixa aposentar a última chave ativa). O JWKS público fica em `/.well-known/jwks.json`.
+
+Quando o destino recusa ou falha, a resposta do Manifold (502) e o teste da operação trazem o status e o motivo dado pelo destino.
+
 ## Testes e lint
 
 ```bash

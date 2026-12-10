@@ -1,6 +1,10 @@
 from django import forms
-from django.contrib import admin
+from django.contrib import admin, messages
+from django.shortcuts import redirect
 from django.template.response import TemplateResponse
+from django.urls import path, reverse
+from django.utils import timezone
+from django.utils.html import format_html
 
 from .models import (
     JwtSigningKey,
@@ -9,7 +13,11 @@ from .models import (
     TechnicalEndpoint,
     ServiceTechnicalEndpoint,
 )
-from .services.service_credentials import ServiceCredentialService
+from .services.jwt_keys import JwtSigningKeyService
+from .services.service_credentials import (
+    ServiceCredentialError,
+    ServiceCredentialService,
+)
 
 
 class ServiceCredentialAdminForm(forms.ModelForm):
@@ -35,12 +43,26 @@ class ServiceCredentialAdminForm(forms.ModelForm):
         )
 
 
+class TokenInspectForm(forms.Form):
+    token = forms.CharField(
+        label="Token",
+        widget=forms.PasswordInput(render_value=False, attrs={"size": 70, "autocomplete": "off"}),
+        help_text="Cole o token (com ou sem 'Bearer'). Ele não é guardado nem registrado.",
+    )
+
+
 @admin.register(JwtSigningKey)
 class JwtSigningKeyAdmin(admin.ModelAdmin):
+    """
+    Chaves que assinam os JWT enviados às APIs de destino. A chave
+    privada (cifrada no banco) nunca aparece nem pode ser editada aqui:
+    gere uma nova pelo botão e aposente a antiga pela ação.
+    """
+
     list_display = (
         "kid",
         "algorithm",
-        "enabled",
+        "situacao",
         "retired_at",
         "created_at",
     )
@@ -57,13 +79,20 @@ class JwtSigningKeyAdmin(admin.ModelAdmin):
     readonly_fields = (
         "id",
         "kid",
+        "algorithm",
         "public_key",
+        "retired_at",
         "created_at",
+        "no_jwks",
     )
 
     ordering = (
         "-created_at",
     )
+
+    actions = ("retire_keys",)
+
+    change_list_template = "admin/security/jwtsigningkey/change_list.html"
 
     fieldsets = (
         (
@@ -77,11 +106,14 @@ class JwtSigningKeyAdmin(admin.ModelAdmin):
             },
         ),
         (
-            "Chaves",
+            "Chave pública",
             {
                 "fields": (
-                    "private_key",
                     "public_key",
+                    "no_jwks",
+                ),
+                "description": (
+                    "A chave privada fica cifrada no banco e não é exibida."
                 ),
             },
         ),
@@ -103,6 +135,99 @@ class JwtSigningKeyAdmin(admin.ModelAdmin):
             },
         ),
     )
+
+    def has_add_permission(self, request):
+        return False
+
+    def get_urls(self):
+        custom = [
+            path(
+                "gerar/",
+                self.admin_site.admin_view(self.generate_view),
+                name="security_jwtsigningkey_generate",
+            ),
+        ]
+        return custom + super().get_urls()
+
+    def generate_view(self, request):
+        if request.method != "POST":
+            return redirect(reverse("admin:security_jwtsigningkey_changelist"))
+        key = JwtSigningKeyService.generate()
+        self.message_user(
+            request,
+            (
+                f"Chave {key.kid} criada e já publicada no JWKS. "
+                "As APIs de destino guardam o JWKS em cache por alguns "
+                "minutos; aposente a chave antiga depois disso."
+            ),
+            messages.SUCCESS,
+        )
+        return redirect(reverse("admin:security_jwtsigningkey_changelist"))
+
+    @admin.display(description="Situação")
+    def situacao(self, obj):
+        if obj.retired_at:
+            return "Aposentada"
+        return "Ativa (no JWKS)" if obj.enabled else "Desativada"
+
+    @admin.display(description="Publicada no JWKS")
+    def no_jwks(self, obj):
+        published = obj.enabled and obj.retired_at is None
+        url = reverse("jwks")
+        return format_html(
+            '{} — <a href="{}" target="_blank">ver JWKS público</a>',
+            "sim" if published else "não",
+            url,
+        )
+
+    @admin.action(description="Aposentar as chaves selecionadas")
+    def retire_keys(self, request, queryset):
+        active = JwtSigningKey.objects.filter(
+            enabled=True,
+            retired_at__isnull=True,
+        )
+        remaining = active.exclude(pk__in=queryset.values("pk")).count()
+        if remaining == 0:
+            self.message_user(
+                request,
+                (
+                    "Nenhuma chave foi aposentada: sem uma chave ativa o "
+                    "Manifold não consegue assinar tokens. Gere uma nova "
+                    "chave antes."
+                ),
+                messages.ERROR,
+            )
+            return
+        count = queryset.filter(retired_at__isnull=True).update(
+            enabled=False,
+            retired_at=timezone.now(),
+        )
+        self.message_user(request, f"{count} chave(s) aposentada(s).")
+
+
+class ServiceCredentialInline(admin.TabularInline):
+    """As credenciais do serviço (somente leitura; criar e trocar token pela tela de credenciais)."""
+
+    model = ServiceCredential
+    extra = 0
+    can_delete = False
+    show_change_link = True
+    fields = ("name", "token_prefix", "enabled", "expires_at", "last_used_at")
+    readonly_fields = fields
+    verbose_name_plural = "Credenciais (tokens) deste serviço"
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
+class ServiceTechnicalEndpointInline(admin.TabularInline):
+    """Os endpoints que o serviço pode chamar."""
+
+    model = ServiceTechnicalEndpoint
+    extra = 0
+    fields = ("endpoint", "enabled")
+    autocomplete_fields = ("endpoint",)
+    verbose_name_plural = "Endpoints que este serviço pode chamar"
 
 
 @admin.register(Service)
@@ -135,6 +260,11 @@ class ServiceAdmin(admin.ModelAdmin):
         "name",
     )
 
+    inlines = (
+        ServiceCredentialInline,
+        ServiceTechnicalEndpointInline,
+    )
+
 
 @admin.register(ServiceCredential)
 class ServiceCredentialAdmin(admin.ModelAdmin):
@@ -143,11 +273,16 @@ class ServiceCredentialAdmin(admin.ModelAdmin):
     list_display = (
         "name",
         "service",
+        "inicio_token",
         "enabled",
         "expires_at",
         "last_used_at",
         "created_at",
     )
+
+    actions = ("rotate_token",)
+
+    change_list_template = "admin/security/servicecredential/change_list.html"
 
     list_filter = (
         "enabled",
@@ -163,6 +298,7 @@ class ServiceCredentialAdmin(admin.ModelAdmin):
     readonly_fields = (
         "id",
         "token_hash",
+        "token_prefix",
         "last_used_at",
         "created_at",
     )
@@ -191,6 +327,7 @@ class ServiceCredentialAdmin(admin.ModelAdmin):
             "Segurança",
             {
                 "fields": (
+                    "token_prefix",
                     "token_hash",
                     "generate_token",
                     "enabled",
@@ -313,12 +450,13 @@ class ServiceCredentialAdmin(admin.ModelAdmin):
             post_url_continue=post_url_continue,
         )
 
-    def _render_token_page(self, request, credential, token):
+    def _render_token_page(self, request, credential, token, replaced=None):
         context = {
             **self.admin_site.each_context(request),
             "title": "Token de acesso gerado",
             "credential": credential,
             "token": token,
+            "replaced": replaced,
             "opts": self.model._meta,
         }
 
@@ -329,13 +467,74 @@ class ServiceCredentialAdmin(admin.ModelAdmin):
         )
 
     def get_urls(self):
-        """
-        Não expõe endpoint adicional para geração do token.
+        custom = [
+            path(
+                "verificar/",
+                self.admin_site.admin_view(self.inspect_view),
+                name="security_servicecredential_inspect",
+            ),
+        ]
+        return custom + super().get_urls()
 
-        Mantemos o método apenas para preservar a estrutura de URLs
-        caso futuramente sejam adicionadas ações específicas.
-        """
-        return super().get_urls()
+    @admin.display(description="Início do token")
+    def inicio_token(self, obj):
+        return f"{obj.token_prefix}…" if obj.token_prefix else "-"
+
+    @admin.action(description="Trocar token (desativa esta e gera outra)")
+    def rotate_token(self, request, queryset):
+        if queryset.count() != 1:
+            self.message_user(
+                request,
+                "Selecione uma credencial por vez para trocar o token.",
+                messages.WARNING,
+            )
+            return None
+        credential = queryset.get()
+        try:
+            new_credential, token = ServiceCredentialService.rotate(credential)
+        except ServiceCredentialError as error:
+            self.message_user(request, str(error), messages.ERROR)
+            return None
+        return self._render_token_page(
+            request=request,
+            credential=new_credential,
+            token=token,
+            replaced=credential,
+        )
+
+    def inspect_view(self, request):
+        """Diz de qual credencial é um token (de um .env, por exemplo), sem registrar uso."""
+        form = TokenInspectForm(request.POST or None)
+        credential = None
+        checked = False
+        if request.method == "POST" and form.is_valid():
+            checked = True
+            credential = ServiceCredentialService.inspect(form.cleaned_data["token"])
+        expired = bool(
+            credential
+            and credential.expires_at
+            and credential.expires_at <= timezone.now()
+        )
+        authorized = (
+            credential.service.technical_endpoints.select_related("endpoint").filter(enabled=True)
+            if credential
+            else []
+        )
+        context = {
+            **self.admin_site.each_context(request),
+            "title": "Verificar token",
+            "opts": self.model._meta,
+            "form": TokenInspectForm(),
+            "checked": checked,
+            "credential": credential,
+            "expired": expired,
+            "authorized": authorized,
+        }
+        return TemplateResponse(
+            request,
+            "admin/security/servicecredential/inspect.html",
+            context,
+        )
 
 
 @admin.register(TechnicalEndpoint)

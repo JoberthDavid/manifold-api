@@ -1,0 +1,243 @@
+"""
+Configura do zero, no manifold-api, o caminho entre pricebook-engine e
+composition-engine (por exemplo, depois de apagar o banco local):
+
+    pricebook-engine ──▶ Manifold ──▶ composition-engine   (calcular composição)
+    composition-engine ──▶ Manifold ──▶ pricebook-engine   (ler composições e preços)
+
+Rode na pasta do manifold-api, depois do migrate:
+
+    python manage.py shell < scripts/configurar_ambiente_local.py
+
+O que ele faz (pode rodar de novo: cria o que falta e corrige o resto):
+
+1. chave de assinatura dos JWT (se não houver nenhuma ativa);
+2. integrações "composition-engine" e "scraper" (o pricebook-engine),
+   com JWT interno do Manifold, e as operações de cada uma, com audience
+   e scopes;
+3. o endpoint técnico de cada operação;
+4. os serviços consumidores, "pricebook-engine" e "composition-engine",
+   e o que cada um pode chamar;
+5. um token para cada serviço, só se ele ainda não tiver um ativo. O
+   token aparece UMA vez, no fim, junto com as linhas para o .env de
+   cada projeto. Perdeu? No admin, Service credentials › Trocar token.
+
+Não cobre outras integrações (budget-engine, VGEO etc.): cadastre-as
+pelo admin ou pelos procedimentos em docs/integrations.
+
+Ajuste os endereços abaixo se os serviços não rodarem nessas portas.
+"""
+
+MANIFOLD_URL = "http://127.0.0.1:8000"
+PRICEBOOK_URL = "http://127.0.0.1:8003"
+COMPOSITION_ENGINE_URL = "http://127.0.0.1:8001"
+
+# Parâmetros que o composition-engine recebe em todas as operações.
+COMPOSITION_CONTEXT = {
+    name: name
+    for name in ("source_file_uf", "type_system", "methodology", "monetary_base_date", "reference_base_date")
+}
+
+INTEGRATIONS = [
+    {
+        "slug": "composition-engine",
+        "name": "Composition Engine",
+        "base_url": COMPOSITION_ENGINE_URL,
+        "timeout": 120,  # um cálculo consulta várias vezes o pricebook-engine
+        "audience": "composition-engine",
+        "operations": [
+            {
+                "slug": "calcular-composicao",
+                "name": "Calcular composição",
+                "method": "POST",
+                "path": "/compositions/{composition_code}/calculate",
+                "scopes": ["composition:calculate"],
+                "schema": {"path": {"composition_code": "composition_code"}, "query": COMPOSITION_CONTEXT},
+            },
+            {
+                "slug": "calcular-detalhe-composicao",
+                "name": "Calcular detalhe composição",
+                "method": "POST",
+                "path": "/compositions/{composition_code}/calculate-detail",
+                "scopes": ["composition:calculate"],
+                "schema": {"path": {"composition_code": "composition_code"}, "query": COMPOSITION_CONTEXT},
+            },
+            {
+                "slug": "explodir-composicao",
+                "name": "Explodir composição",
+                "method": "GET",
+                "path": "/compositions/{composition_code}/explosion",
+                "scopes": ["composition:explosion"],
+                "schema": {"path": {"composition_code": "composition_code"}, "query": COMPOSITION_CONTEXT},
+            },
+        ],
+    },
+    {
+        "slug": "scraper",
+        "name": "Pricebook Engine",
+        "base_url": PRICEBOOK_URL,
+        "timeout": 60,
+        "audience": "pricebook-engine",
+        "operations": [
+            {
+                "slug": "buscar-composicoes",
+                "name": "Buscar composições",
+                "method": "GET",
+                "path": "/composicoes/",
+                "scopes": ["sicro:read"],
+                "schema": {"query": {"generic_item__code__in": "generic_item__code__in"}},
+            },
+            {
+                "slug": "buscar-atividades-composicao",
+                "name": "Buscar atividades de composição",
+                "method": "GET",
+                "path": "/compositions/activities/",
+                "scopes": ["sicro:read"],
+                "schema": {"query": {name: name for name in ("composition_code__in", "limit", "data_base")}},
+            },
+            {
+                "slug": "buscar-transportes-composicao",
+                "name": "Buscar transportes de composição",
+                "method": "GET",
+                "path": "/compositions/transports/",
+                "scopes": ["sicro:read"],
+                "schema": {"query": {name: name for name in ("composition_code__in", "limit", "data_base")}},
+            },
+            {
+                "slug": "buscar-valores-monetarios",
+                "name": "Buscar valores monetários",
+                "method": "GET",
+                "path": "/valores-monetarios/",
+                "scopes": ["sicro:read"],
+                "schema": {
+                    "query": {
+                        name: name
+                        for name in (
+                            "generic_item", "generic_item__in", "type_system", "source_file", "source_file_uf",
+                            "classification", "group", "unit",
+                        )  # fmt: skip
+                    }
+                },
+            },
+        ],
+    },
+]
+
+# Serviço consumidor -> (variável do .env dele, operações que pode chamar).
+SERVICES = {
+    "pricebook-engine": {
+        "name": "Pricebook Engine",
+        "env": "MANIFOLD_SERVICE_TOKEN",
+        "calls": [("composition-engine", "calcular-composicao")],
+        "audience": "pricebook-engine",
+    },
+    "composition-engine": {
+        "name": "Composition Engine",
+        "env": "MANIFOLD_API_TOKEN",
+        "calls": [
+            ("scraper", "buscar-composicoes"),
+            ("scraper", "buscar-atividades-composicao"),
+            ("scraper", "buscar-transportes-composicao"),
+            ("scraper", "buscar-valores-monetarios"),
+        ],
+        "audience": "composition-engine",
+    },
+}
+
+
+def main():
+    from django.db import transaction
+
+    from apps.integrations.models import AuthenticationType, Integration, IntegrationOperation
+    from apps.integrations.services import technical_endpoints
+    from apps.security.models import JwtSigningKey, Service, ServiceCredential, ServiceTechnicalEndpoint
+    from apps.security.services.jwt_keys import JwtSigningKeyService
+    from apps.security.services.service_credentials import ServiceCredentialService
+
+    tokens = {}
+    with transaction.atomic():
+        # 1. Chave de assinatura -----------------------------------------
+        if JwtSigningKey.objects.filter(enabled=True, retired_at__isnull=True).exists():
+            print("[chave] já existe uma chave de assinatura ativa")
+        else:
+            key = JwtSigningKeyService.generate()
+            print(f"[chave] criada: {key.kid}")
+
+        # 2 e 3. Integrações, operações e endpoints técnicos ----------------
+        operations = {}
+        for spec in INTEGRATIONS:
+            integration, created = Integration.objects.update_or_create(
+                slug=spec["slug"],
+                defaults={
+                    "name": spec["name"],
+                    "base_url": spec["base_url"],
+                    "authentication_type": AuthenticationType.MANIFOLD_JWT,
+                    "timeout": spec["timeout"],
+                    "enabled": True,
+                },
+            )
+            print(f"[integração] {integration.slug} -> {integration.base_url} ({'criada' if created else 'atualizada'})")
+            for op in spec["operations"]:
+                schema = {
+                    "authentication": {"audience": spec["audience"], "scopes": op["scopes"]},
+                    **op["schema"],
+                }
+                operation, created = IntegrationOperation.objects.update_or_create(
+                    integration=integration,
+                    slug=op["slug"],
+                    defaults={
+                        "name": op["name"],
+                        "http_method": op["method"],
+                        "path": op["path"],
+                        "request_schema": schema,
+                        "enabled": True,
+                    },
+                )
+                endpoint, _ = technical_endpoints.sync(operation)
+                operations[(spec["slug"], op["slug"])] = endpoint
+                print(f"  [operação] {op['method']} {endpoint.path} -> {op['path']} (scopes {', '.join(op['scopes'])})")
+
+        # 4 e 5. Serviços, autorizações e tokens ---------------------------
+        for slug, spec in SERVICES.items():
+            service = Service.objects.filter(slug=slug).first()
+            if service is None:
+                service = Service(name=spec["name"], slug=slug)
+                service.save()
+            if not service.enabled:
+                service.enabled = True
+                service.save(update_fields=["enabled"])
+            print(f"[serviço] {service.slug}")
+            for integration_slug, operation_slug in spec["calls"]:
+                endpoint = operations[(integration_slug, operation_slug)]
+                link, _ = ServiceTechnicalEndpoint.objects.get_or_create(service=service, endpoint=endpoint)
+                if not link.enabled:
+                    link.enabled = True
+                    link.save(update_fields=["enabled"])
+                print(f"  [pode chamar] {endpoint}")
+            if ServiceCredential.objects.filter(service=service, enabled=True).exists():
+                print("  [token] já tem credencial ativa (perdeu o token? admin › Service credentials › Trocar token)")
+            else:
+                _, token = ServiceCredentialService.create(name="Ambiente local", service=service)
+                tokens[slug] = token
+
+    # Linhas para o .env de cada projeto ----------------------------------
+    print()
+    print("=" * 72)
+    for slug, spec in SERVICES.items():
+        print(f"# .env do {slug}")
+        print(f"MANIFOLD_API_BASE_URL={MANIFOLD_URL}")
+        if slug in tokens:
+            print(f"{spec['env']}={tokens[slug]}")
+        else:
+            print(f"# {spec['env']}: mantenha o token atual (nenhum novo foi gerado)")
+        print(f"MANIFOLD_JWKS_URL={MANIFOLD_URL}/.well-known/jwks.json")
+        print("MANIFOLD_JWT_ISSUER=manifold-api")
+        print(f"MANIFOLD_JWT_AUDIENCE={spec['audience']}")
+        print()
+    if tokens:
+        print("Os tokens acima aparecem só agora. Depois de colar, reinicie os serviços.")
+    print("=" * 72)
+    return tokens
+
+
+TOKENS = main()

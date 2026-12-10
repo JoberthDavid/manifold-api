@@ -9,7 +9,7 @@ from django.utils import timezone
 from apps.security.models import Service, ServiceCredential
 
 
-_ROTATION_SUFFIX = re.compile(r"\s*\(\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?\)$")
+_ROTATION_SUFFIX = re.compile(r"\s*\(\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?( #\d+)?\)$")
 
 
 class ServiceCredentialError(Exception):
@@ -75,7 +75,12 @@ class ServiceCredentialService:
         agora.
         """
         base = _ROTATION_SUFFIX.sub("", credential.name).strip()
-        name = f"{base} ({timezone.localtime():%Y-%m-%d %H:%M:%S})"
+        stamp = f"{timezone.localtime():%Y-%m-%d %H:%M:%S}"
+        name = f"{base} ({stamp})"
+        counter = 2
+        while ServiceCredential.objects.filter(service=credential.service, name=name).exists():
+            name = f"{base} ({stamp} #{counter})"
+            counter += 1
         new_credential, token = cls.create(
             name=name,
             service=credential.service,

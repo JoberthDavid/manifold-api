@@ -66,3 +66,10 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual(TechnicalEndpoint.objects.count(), 7)
         self.assertEqual(ServiceCredential.objects.count(), 2)
         self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 5)
+
+        from apps.accounts.models import AdminApplication
+
+        self.assertEqual(
+            dict(AdminApplication.objects.values_list("slug", "audience")),
+            {"pricebook-engine": "pricebook-engine-admin", "budget-engine": "budget-engine-admin"},
+        )

@@ -123,6 +123,22 @@ INTEGRATIONS = [
     },
 ]
 
+# Apps com admin que aceitam o login integrado (botão "Abrir outro admin").
+ADMIN_APPLICATIONS = [
+    {
+        "slug": "pricebook-engine",
+        "name": "Pricebook Engine",
+        "login_url": f"{PRICEBOOK_URL}/admin/sso/",
+        "audience": "pricebook-engine-admin",
+    },
+    {
+        "slug": "budget-engine",
+        "name": "Budget Engine",
+        "login_url": "http://127.0.0.1:8002/admin/sso/",
+        "audience": "budget-engine-admin",
+    },
+]
+
 # Serviço consumidor -> (variável do .env dele, operações que pode chamar).
 SERVICES = {
     "pricebook-engine": {
@@ -147,6 +163,8 @@ SERVICES = {
 
 def main():
     from django.db import transaction
+
+    from apps.accounts.models import AdminApplication
 
     from apps.integrations.models import AuthenticationType, Integration, IntegrationOperation
     from apps.integrations.services import technical_endpoints
@@ -219,6 +237,14 @@ def main():
             else:
                 _, token = ServiceCredentialService.create(name="Ambiente local", service=service)
                 tokens[slug] = token
+
+        # 6. Apps com login integrado --------------------------------------
+        for spec in ADMIN_APPLICATIONS:
+            AdminApplication.objects.update_or_create(
+                slug=spec["slug"],
+                defaults={"name": spec["name"], "login_url": spec["login_url"], "audience": spec["audience"]},
+            )
+            print(f"[login integrado] {spec['name']} -> {spec['login_url']} (audience {spec['audience']})")
 
     # Linhas para o .env de cada projeto ----------------------------------
     print()

@@ -4,6 +4,7 @@ from unittest.mock import Mock, patch
 
 
 from apps.integrations.exceptions import (
+    IntegrationClientError,
     IntegrationCredentialError,
     IntegrationNotConfiguredError,
 )
@@ -993,3 +994,46 @@ class IntegrationGatewayTests(LiveServerTestCase):
         )
 
         self.assertIsNone(result)
+
+    @patch("apps.integrations.gateway.requests.request")
+    def test_client_error_is_forwarded_when_operation_asks(
+        self,
+        request,
+    ):
+        self.operation.request_schema = {
+            **self.operation.request_schema,
+            "forward_client_errors": True,
+        }
+        self.operation.save()
+        body = {"detail": "Orçamento finalizado não pode ser alterado."}
+        request.return_value = self._response(
+            status_code=409,
+            content=b"{}",
+            json_data=body,
+        )
+
+        with self.assertRaises(IntegrationClientError) as context:
+            self.gateway.execute(
+                operation=self.operation,
+                parameters={"resource_id": "123"},
+            )
+
+        self.assertEqual(context.exception.status_code, 409)
+        self.assertEqual(context.exception.payload, body)
+
+    @patch("apps.integrations.gateway.requests.request")
+    def test_client_error_stays_generic_without_the_flag(
+        self,
+        request,
+    ):
+        request.return_value = self._response(
+            status_code=400,
+            content=b"{}",
+            json_data={"code": "INVALID_REQUEST"},
+        )
+
+        with self.assertRaises(IntegrationNotConfiguredError):
+            self.gateway.execute(
+                operation=self.operation,
+                parameters={"resource_id": "123"},
+            )

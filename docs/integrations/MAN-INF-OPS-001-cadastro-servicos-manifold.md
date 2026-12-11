@@ -139,6 +139,12 @@ Regras essenciais:
 - os escopos devem coincidir exatamente com os verificados na rota;
 - o path é externo, relativo à base URL, sem host;
 - não habilitar a operação antes de testar a rota no serviço.
+- `forward_client_errors: true` (opcional, na raiz do `request_schema`):
+  respostas 4xx do serviço (validação, não encontrado, conflito) chegam ao
+  consumidor com o mesmo status e corpo. Sem a chave, qualquer erro do
+  serviço vira 502 com `{"detail": ...}`. As operações do budget-engine
+  usam a chave; as do composition-engine e do pricebook-engine não, porque
+  o pricebook-engine trata o 502 como "a composição não calculou".
 
 ### Etapa 4 — Criar o TechnicalEndpoint
 

@@ -49,6 +49,10 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual((budget.http_method, budget.path), ("POST", "/projects/{project_id}/budgets"))
         self.assertEqual(budget.request_schema["path"], {"project_id": "project_id"})
         self.assertIn("domains", budget.request_schema["body"])
+        self.assertTrue(budget.request_schema["forward_client_errors"])
+        # Nas demais integrações, erros do destino continuam virando 502.
+        calc_schema = IntegrationOperation.objects.get(slug="calcular-composicao").request_schema
+        self.assertNotIn("forward_client_errors", calc_schema)
         project = IntegrationOperation.objects.get(slug="atualizar-projeto")
         self.assertEqual(project.request_schema["authentication"]["scopes"], ["budgets:projects:update"])
         calc = IntegrationOperation.objects.get(slug="calcular-composicao")

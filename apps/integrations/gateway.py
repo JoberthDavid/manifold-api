@@ -5,6 +5,7 @@ import requests
 
 from apps.integrations.authentication import IntegrationAuthenticationResolver
 from apps.integrations.exceptions import (
+    IntegrationClientError,
     IntegrationCredentialError,
     IntegrationNotConfiguredError,
 )
@@ -93,6 +94,15 @@ class IntegrationGateway:
             raise IntegrationCredentialError(
                 "A integração rejeitou as credenciais "
                 f"(HTTP {response.status_code}{self._destination_detail(response)})."
+            )
+
+        # Validação (400), recurso inexistente (404) e conflito (409) do
+        # destino chegam ao consumidor como vieram, quando a operação
+        # pede. Sem a chave, qualquer erro continua virando 502.
+        if schema.get("forward_client_errors") and 400 <= response.status_code < 500:
+            raise IntegrationClientError(
+                response.status_code,
+                self._client_error_payload(response),
             )
 
         try:
@@ -276,6 +286,17 @@ class IntegrationGateway:
         if len(detail) > cls.DETAIL_LIMIT:
             detail = detail[: cls.DETAIL_LIMIT] + "…"
         return f": {detail}"
+
+    @staticmethod
+    def _client_error_payload(response):
+        try:
+            payload = response.json()
+        except ValueError:
+            payload = None
+        if isinstance(payload, (dict, list)):
+            return payload
+        text = (response.text or "").strip() if isinstance(getattr(response, "text", None), str) else ""
+        return {"detail": text[: IntegrationGateway.DETAIL_LIMIT] or f"HTTP {response.status_code}"}
 
     @staticmethod
     def _parse_response(response):

@@ -176,6 +176,9 @@ INTEGRATIONS = [
         "base_url": BUDGET_ENGINE_URL,
         "timeout": 120,  # calcular-orcamento calcula várias composições
         "audience": "budget-engine",
+        # 400/404/409 do budget-engine (validação, não encontrado, orçamento
+        # finalizado) chegam ao eng-app como vieram, em vez de 502.
+        "forward_client_errors": True,
         "operations": [
             # NER -----------------------------------------------------------
             {
@@ -467,6 +470,8 @@ def main():
                     "authentication": {"audience": spec["audience"], "scopes": op["scopes"]},
                     **op["schema"],
                 }
+                if spec.get("forward_client_errors"):
+                    schema["forward_client_errors"] = True
                 operation, created = IntegrationOperation.objects.update_or_create(
                     integration=integration,
                     slug=op["slug"],

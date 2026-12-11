@@ -2,6 +2,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.integrations.exceptions import IntegrationClientError
 from apps.integrations.gateway import IntegrationGateway
 from apps.integrations.models import Integration, IntegrationOperation
 from apps.integrations.api.authentication import IntegrationRequestAuthentication
@@ -179,6 +180,11 @@ class IntegrationExecuteView(APIView):
                 operation=operation,
                 parameters=parameters,
                 subject=subject,
+            )
+        except IntegrationClientError as exc:
+            return Response(
+                exc.payload,
+                status=exc.status_code,
             )
         except Exception as exc:
             return Response(

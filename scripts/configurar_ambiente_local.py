@@ -219,6 +219,14 @@ INTEGRATIONS = [
                 "schema": {},
             },
             {
+                "slug": "criar-metodo-bdi",
+                "name": "Criar método de BDI",
+                "method": "POST",
+                "path": "/bdi/methods",
+                "scopes": ["bdi:create"],
+                "schema": {"body": same_names("method")},
+            },
+            {
                 "slug": "consultar-bdi",
                 "name": "Consultar BDI",
                 "method": "GET",

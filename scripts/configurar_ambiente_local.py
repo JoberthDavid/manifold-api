@@ -122,7 +122,7 @@ INTEGRATIONS = [
                 "method": "GET",
                 "path": "/composicoes/",
                 "scopes": ["sicro:read"],
-                "schema": {"query": {"generic_item__code__in": "generic_item__code__in"}},
+                "schema": {"query": same_names("generic_item__code__in", "data_base")},
             },
             {
                 "slug": "buscar-atividades-composicao",

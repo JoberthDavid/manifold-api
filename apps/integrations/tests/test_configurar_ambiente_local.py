@@ -57,6 +57,11 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual((link.http_method, link.path), ("POST", "/budgets/{budget_id}/bdis"))
         self.assertEqual(link.request_schema["body"], {"bdi_id": "bdi_id"})
         self.assertEqual(link.request_schema["authentication"]["scopes"], ["budgets:budgets:update"])
+        header = IntegrationOperation.objects.get(slug="buscar-composicoes")
+        self.assertEqual(
+            header.request_schema["query"],
+            {"generic_item__code__in": "generic_item__code__in", "data_base": "data_base"},
+        )
         items = IntegrationOperation.objects.get(slug="buscar-itens")
         self.assertIn("search", items.request_schema["query"])
         method = IntegrationOperation.objects.get(slug="criar-metodo-bdi")

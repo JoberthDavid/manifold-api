@@ -98,6 +98,24 @@ class IntegrationAdmin(admin.ModelAdmin):
 
     actions = ("sync_technical_endpoints",)
 
+    def save_model(self, request, obj, form, change):
+        old_slug = None
+        if change and "slug" in form.changed_data:
+            old_slug = Integration.objects.filter(pk=obj.pk).values_list("slug", flat=True).first()
+        super().save_model(request, obj, form, change)
+        if old_slug and old_slug != obj.slug:
+            count = technical_endpoints.rename_integration(obj, old_slug)
+            self.message_user(
+                request,
+                (
+                    f"Slug trocado de {old_slug!r} para {obj.slug!r}: os endpoints técnicos de "
+                    f"{count} operação(ões) e as autorizações dos serviços passaram para "
+                    f"/api/integrations/{obj.slug}/. Atualize os serviços que chamavam "
+                    f"/api/integrations/{old_slug}/."
+                ),
+                messages.WARNING,
+            )
+
     def save_formset(self, request, form, formset, change):
         super().save_formset(request, form, formset, change)
         if formset.model is IntegrationOperation:

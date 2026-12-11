@@ -1,6 +1,6 @@
 # Manifold API
 
-API central de orquestração e administração da plataforma Manifold (Django REST Framework). Cuida do login dos usuários, emite os tokens JWT usados pelos serviços (com JWKS público em `/.well-known/jwks.json`), guarda as credenciais das integrações criptografadas e funciona como gateway para o composition-engine, o budget-engine e o scraper (SICRO).
+API central de orquestração e administração da plataforma Manifold (Django REST Framework). Cuida do login dos usuários, emite os tokens JWT usados pelos serviços (com JWKS público em `/.well-known/jwks.json`), guarda as credenciais das integrações criptografadas e funciona como gateway para o composition-engine, o budget-engine e o pricebook-engine (SICRO, índices e preços ANP).
 
 ## Configuração
 

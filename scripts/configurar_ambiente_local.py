@@ -12,9 +12,9 @@ Rode na pasta do manifold-api, depois do migrate:
 O que ele faz (pode rodar de novo: cria o que falta e corrige o resto):
 
 1. chave de assinatura dos JWT (se não houver nenhuma ativa);
-2. integrações "composition-engine" e "scraper" (o pricebook-engine),
-   com JWT interno do Manifold, e as operações de cada uma, com audience
-   e scopes;
+2. integrações "composition-engine" e "pricebook-engine", com JWT
+   interno do Manifold, e as operações de cada uma, com audience e
+   scopes (uma integração antiga com slug "scraper" é renomeada);
 3. o endpoint técnico de cada operação;
 4. os serviços consumidores, "pricebook-engine" e "composition-engine",
    e o que cada um pode chamar;
@@ -73,7 +73,8 @@ INTEGRATIONS = [
         ],
     },
     {
-        "slug": "scraper",
+        "slug": "pricebook-engine",
+        "old_slugs": ["scraper"],
         "name": "Pricebook Engine",
         "base_url": PRICEBOOK_URL,
         "timeout": 60,
@@ -135,10 +136,10 @@ SERVICES = {
         "name": "Composition Engine",
         "env": "MANIFOLD_API_TOKEN",
         "calls": [
-            ("scraper", "buscar-composicoes"),
-            ("scraper", "buscar-atividades-composicao"),
-            ("scraper", "buscar-transportes-composicao"),
-            ("scraper", "buscar-valores-monetarios"),
+            ("pricebook-engine", "buscar-composicoes"),
+            ("pricebook-engine", "buscar-atividades-composicao"),
+            ("pricebook-engine", "buscar-transportes-composicao"),
+            ("pricebook-engine", "buscar-valores-monetarios"),
         ],
         "audience": "composition-engine",
     },
@@ -166,6 +167,13 @@ def main():
         # 2 e 3. Integrações, operações e endpoints técnicos ----------------
         operations = {}
         for spec in INTEGRATIONS:
+            renamed_from = None
+            if not Integration.objects.filter(slug=spec["slug"]).exists():
+                old = Integration.objects.filter(slug__in=spec.get("old_slugs", [])).first()
+                if old is not None:
+                    renamed_from = old.slug
+                    old.slug = spec["slug"]
+                    old.save(update_fields=["slug"])
             integration, created = Integration.objects.update_or_create(
                 slug=spec["slug"],
                 defaults={
@@ -177,6 +185,9 @@ def main():
                 },
             )
             print(f"[integração] {integration.slug} -> {integration.base_url} ({'criada' if created else 'atualizada'})")
+            if renamed_from:
+                technical_endpoints.rename_integration(integration, renamed_from)
+                print(f"  (antes: {renamed_from}; endpoints técnicos e autorizações movidos)")
             for op in spec["operations"]:
                 schema = {
                     "authentication": {"audience": spec["audience"], "scopes": op["scopes"]},

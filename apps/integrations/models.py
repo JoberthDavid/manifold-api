@@ -45,8 +45,14 @@ class Integration(models.Model):
     slug = models.SlugField(
         max_length=200,
         unique=True,
-        editable=False,
+        blank=True,
         verbose_name="slug",
+        help_text=(
+            "Parte da URL no Manifold: /api/integrations/<slug>/<operação>/. "
+            "Vazio, é gerado a partir do nome. Trocar o slug muda a URL das "
+            "operações: os endpoints técnicos e as autorizações acompanham, "
+            "mas quem chama (o código dos serviços) precisa usar o novo."
+        ),
     )
     integration_type = models.CharField(
         max_length=30,

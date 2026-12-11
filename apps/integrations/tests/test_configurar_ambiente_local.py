@@ -28,7 +28,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual(JwtSigningKey.objects.filter(enabled=True).count(), 1)
         self.assertEqual(
             set(Integration.objects.values_list("slug", "authentication_type")),
-            {("composition-engine", AuthenticationType.MANIFOLD_JWT), ("scraper", AuthenticationType.MANIFOLD_JWT)},
+            {("composition-engine", AuthenticationType.MANIFOLD_JWT), ("pricebook-engine", AuthenticationType.MANIFOLD_JWT)},
         )
         self.assertEqual(IntegrationOperation.objects.count(), 7)
         calc = IntegrationOperation.objects.get(slug="calcular-composicao")
@@ -66,3 +66,28 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual(TechnicalEndpoint.objects.count(), 7)
         self.assertEqual(ServiceCredential.objects.count(), 2)
         self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 5)
+
+
+class RenameOldScraperIntegrationTests(TestCase):
+    def test_old_scraper_integration_is_renamed_with_its_authorizations(self):
+        from apps.integrations.models import HttpMethod
+        from apps.integrations.services import technical_endpoints
+
+        old = Integration.objects.create(name="Scraper", slug="scraper", base_url="http://127.0.0.1:8003")
+        operation = IntegrationOperation.objects.create(
+            integration=old, name="Buscar composições", slug="buscar-composicoes",
+            http_method=HttpMethod.GET, path="/composicoes/",
+        )  # fmt: skip
+        endpoint, _ = technical_endpoints.sync(operation)
+        engine = Service.objects.create(name="Composition Engine", slug="composition-engine")
+        ServiceTechnicalEndpoint.objects.create(service=engine, endpoint=endpoint)
+
+        run()
+
+        self.assertFalse(Integration.objects.filter(slug="scraper").exists())
+        self.assertEqual(Integration.objects.get(pk=old.pk).slug, "pricebook-engine")
+        self.assertFalse(TechnicalEndpoint.objects.filter(path__contains="/scraper/").exists())
+        endpoint.refresh_from_db()
+        self.assertEqual(endpoint.path, "/api/integrations/pricebook-engine/buscar-composicoes/")
+        self.assertTrue(ServiceTechnicalEndpoint.objects.filter(service=engine, endpoint=endpoint).exists())
+        self.assertEqual(ServiceTechnicalEndpoint.objects.filter(service=engine).count(), 4)

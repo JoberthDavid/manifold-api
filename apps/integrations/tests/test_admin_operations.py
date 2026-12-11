@@ -144,3 +144,66 @@ class GatewayErrorDetailTests(TestCase):
         request.return_value = response(500, text="")
         with self.assertRaisesMessage(IntegrationNotConfiguredError, "A integração retornou HTTP 500."):
             IntegrationGateway(self.integration).execute(operation=self.operation)
+
+
+class RenameIntegrationTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_superuser(email="admin2@example.com", password="x-password-123")
+        self.client.force_login(self.user)
+        self.integration = Integration.objects.create(name="Pricebook", slug="scraper", base_url="http://127.0.0.1:8003")
+        self.operation = IntegrationOperation.objects.create(
+            integration=self.integration, name="Buscar composições", slug="buscar-composicoes",
+            http_method=HttpMethod.GET, path="/composicoes/",
+        )  # fmt: skip
+        self.endpoint, _ = technical_endpoints.sync(self.operation)
+        from apps.security.models import Service, ServiceTechnicalEndpoint
+
+        self.service = Service.objects.create(name="Composition Engine")
+        ServiceTechnicalEndpoint.objects.create(service=self.service, endpoint=self.endpoint)
+
+    def post_slug(self, slug):
+        data = {
+            "name": "Pricebook",
+            "slug": slug,
+            "integration_type": "REST_API",
+            "authentication_type": AuthenticationType.NONE,
+            "base_url": "http://127.0.0.1:8003",
+            "enabled": "on",
+            "timeout": "30",
+            "operations-TOTAL_FORMS": "1",
+            "operations-INITIAL_FORMS": "1",
+            "operations-MIN_NUM_FORMS": "0",
+            "operations-MAX_NUM_FORMS": "1000",
+            "operations-0-id": str(self.operation.pk),
+            "operations-0-integration": str(self.integration.pk),
+            "operations-0-name": "Buscar composições",
+            "operations-0-http_method": "GET",
+            "operations-0-path": "/composicoes/",
+            "operations-0-request_schema": "{}",
+            "operations-0-enabled": "on",
+            "credentials-TOTAL_FORMS": "0",
+            "credentials-INITIAL_FORMS": "0",
+            "credentials-MIN_NUM_FORMS": "0",
+            "credentials-MAX_NUM_FORMS": "1000",
+        }
+        return self.client.post(reverse("admin:integrations_integration_change", args=[self.integration.pk]), data)
+
+    def test_changing_the_slug_moves_endpoints_and_authorizations(self):
+        response = self.post_slug("pricebook-engine")
+        self.assertEqual(response.status_code, 302, getattr(response, "context", None) and response.context.get("errors"))
+        self.endpoint.refresh_from_db()
+        self.assertEqual(self.endpoint.path, "/api/integrations/pricebook-engine/buscar-composicoes/")
+        self.assertTrue(self.service.technical_endpoints.filter(endpoint=self.endpoint).exists())
+
+    def test_existing_endpoint_on_the_new_path_is_merged(self):
+        from apps.security.models import ServiceTechnicalEndpoint
+
+        manual = TechnicalEndpoint.objects.create(
+            name="Manual", http_method="GET", path="/api/integrations/pricebook-engine/buscar-composicoes/"
+        )
+        self.integration.slug = "pricebook-engine"
+        self.integration.save()
+        technical_endpoints.rename_integration(self.integration, "scraper")
+
+        self.assertFalse(TechnicalEndpoint.objects.filter(pk=self.endpoint.pk).exists())
+        self.assertTrue(ServiceTechnicalEndpoint.objects.filter(service=self.service, endpoint=manual).exists())

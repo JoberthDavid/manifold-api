@@ -383,6 +383,31 @@ INTEGRATIONS = [
                 "scopes": ["budgets:budgets:update"],
                 "schema": {"path": same_names("composition_id")},
             },
+            # BDIs do orçamento -----------------------------------------------
+            {
+                "slug": "listar-bdis-orcamento",
+                "name": "Listar BDIs do orçamento",
+                "method": "GET",
+                "path": "/budgets/{budget_id}/bdis",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"path": same_names("budget_id")},
+            },
+            {
+                "slug": "vincular-bdi-orcamento",
+                "name": "Vincular BDI ao orçamento",
+                "method": "POST",
+                "path": "/budgets/{budget_id}/bdis",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("budget_id"), "body": same_names("bdi_id")},
+            },
+            {
+                "slug": "desvincular-bdi-orcamento",
+                "name": "Desvincular BDI do orçamento",
+                "method": "DELETE",
+                "path": "/budget-bdis/{budget_bdi_id}",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("budget_bdi_id")},
+            },
             # Orçamento -------------------------------------------------------
             {
                 "slug": "calcular-orcamento",

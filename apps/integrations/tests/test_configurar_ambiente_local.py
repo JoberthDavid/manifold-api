@@ -34,7 +34,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
                 ("budget-engine", AuthenticationType.MANIFOLD_JWT),
             },
         )
-        self.assertEqual(IntegrationOperation.objects.count(), 36)
+        self.assertEqual(IntegrationOperation.objects.count(), 39)
         bdi = IntegrationOperation.objects.get(slug="atualizar-bdi")
         self.assertEqual(bdi.integration.slug, "budget-engine")
         self.assertEqual((bdi.http_method, bdi.path), ("PUT", "/bdi/{bdi_id}"))
@@ -53,6 +53,10 @@ class ConfigureLocalEnvironmentTests(TestCase):
         # Nas demais integrações, erros do destino continuam virando 502.
         calc_schema = IntegrationOperation.objects.get(slug="calcular-composicao").request_schema
         self.assertNotIn("forward_client_errors", calc_schema)
+        link = IntegrationOperation.objects.get(slug="vincular-bdi-orcamento")
+        self.assertEqual((link.http_method, link.path), ("POST", "/budgets/{budget_id}/bdis"))
+        self.assertEqual(link.request_schema["body"], {"bdi_id": "bdi_id"})
+        self.assertEqual(link.request_schema["authentication"]["scopes"], ["budgets:budgets:update"])
         project = IntegrationOperation.objects.get(slug="atualizar-projeto")
         self.assertEqual(project.request_schema["authentication"]["scopes"], ["budgets:projects:update"])
         calc = IntegrationOperation.objects.get(slug="calcular-composicao")
@@ -86,8 +90,8 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual(tokens_again, {})
         self.assertIn("mantenha o token atual", output_again)
         self.assertEqual(JwtSigningKey.objects.count(), 1)
-        self.assertEqual(IntegrationOperation.objects.count(), 36)
-        self.assertEqual(TechnicalEndpoint.objects.count(), 36)
+        self.assertEqual(IntegrationOperation.objects.count(), 39)
+        self.assertEqual(TechnicalEndpoint.objects.count(), 39)
         self.assertEqual(ServiceCredential.objects.count(), 2)
         self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 5)
 

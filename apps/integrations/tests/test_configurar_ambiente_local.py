@@ -28,9 +28,23 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual(JwtSigningKey.objects.filter(enabled=True).count(), 1)
         self.assertEqual(
             set(Integration.objects.values_list("slug", "authentication_type")),
-            {("composition-engine", AuthenticationType.MANIFOLD_JWT), ("pricebook-engine", AuthenticationType.MANIFOLD_JWT)},
+            {
+                ("composition-engine", AuthenticationType.MANIFOLD_JWT),
+                ("pricebook-engine", AuthenticationType.MANIFOLD_JWT),
+                ("budget-engine", AuthenticationType.MANIFOLD_JWT),
+            },
         )
-        self.assertEqual(IntegrationOperation.objects.count(), 7)
+        self.assertEqual(IntegrationOperation.objects.count(), 20)
+        bdi = IntegrationOperation.objects.get(slug="atualizar-bdi")
+        self.assertEqual(bdi.integration.slug, "budget-engine")
+        self.assertEqual((bdi.http_method, bdi.path), ("PUT", "/bdi/{bdi_id}"))
+        self.assertEqual(bdi.request_schema["authentication"], {"audience": "budget-engine", "scopes": ["bdi:update"]})
+        self.assertEqual(bdi.request_schema["path"], {"bdi_id": "bdi_id"})
+        self.assertTrue(
+            TechnicalEndpoint.objects.filter(
+                http_method="GET", path="/api/integrations/pricebook-engine/buscar-itens/"
+            ).exists()
+        )
         calc = IntegrationOperation.objects.get(slug="calcular-composicao")
         self.assertEqual(
             calc.request_schema["authentication"], {"audience": "composition-engine", "scopes": ["composition:calculate"]}
@@ -62,8 +76,8 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual(tokens_again, {})
         self.assertIn("mantenha o token atual", output_again)
         self.assertEqual(JwtSigningKey.objects.count(), 1)
-        self.assertEqual(IntegrationOperation.objects.count(), 7)
-        self.assertEqual(TechnicalEndpoint.objects.count(), 7)
+        self.assertEqual(IntegrationOperation.objects.count(), 20)
+        self.assertEqual(TechnicalEndpoint.objects.count(), 20)
         self.assertEqual(ServiceCredential.objects.count(), 2)
         self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 5)
 

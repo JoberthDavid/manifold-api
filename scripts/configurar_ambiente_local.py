@@ -1,9 +1,11 @@
 """
-Configura do zero, no manifold-api, o caminho entre pricebook-engine e
-composition-engine (por exemplo, depois de apagar o banco local):
+Configura do zero, no manifold-api, as integrações usadas pelo eng-app e
+pelos motores (por exemplo, depois de apagar o banco local):
 
     pricebook-engine ──▶ Manifold ──▶ composition-engine   (calcular composição)
     composition-engine ──▶ Manifold ──▶ pricebook-engine   (ler composições e preços)
+    eng-app ──▶ Manifold ──▶ budget-engine                 (orçamentos, BDI, NER, ocorrências)
+    eng-app ──▶ Manifold ──▶ pricebook-engine              (catálogo SICRO)
 
 Rode na pasta do manifold-api, depois do migrate:
 
@@ -12,7 +14,7 @@ Rode na pasta do manifold-api, depois do migrate:
 O que ele faz (pode rodar de novo: cria o que falta e corrige o resto):
 
 1. chave de assinatura dos JWT (se não houver nenhuma ativa);
-2. integrações "composition-engine" e "pricebook-engine", com JWT
+2. integrações "composition-engine", "pricebook-engine" e "budget-engine", com JWT
    interno do Manifold, e as operações de cada uma, com audience e
    scopes (uma integração antiga com slug "scraper" é renomeada);
 3. o endpoint técnico de cada operação;
@@ -22,8 +24,10 @@ O que ele faz (pode rodar de novo: cria o que falta e corrige o resto):
    token aparece UMA vez, no fim, junto com as linhas para o .env de
    cada projeto. Perdeu? No admin, Service credentials › Trocar token.
 
-Não cobre outras integrações (budget-engine, VGEO etc.): cadastre-as
-pelo admin ou pelos procedimentos em docs/integrations.
+Os nomes das operações são em português (listar-, consultar-, criar-,
+atualizar-, excluir-, buscar-, calcular-). Não cobre outras integrações
+(VGEO etc.): cadastre-as pelo admin ou pelos procedimentos em
+docs/integrations.
 
 Ajuste os endereços abaixo se os serviços não rodarem nessas portas.
 """
@@ -31,6 +35,12 @@ Ajuste os endereços abaixo se os serviços não rodarem nessas portas.
 MANIFOLD_URL = "http://127.0.0.1:8000"
 PRICEBOOK_URL = "http://127.0.0.1:8003"
 COMPOSITION_ENGINE_URL = "http://127.0.0.1:8001"
+BUDGET_ENGINE_URL = "http://127.0.0.1:8002"
+
+def same_names(*names):
+    """Mapeamento em que o parâmetro do gateway tem o mesmo nome no serviço."""
+    return {name: name for name in names}
+
 
 # Parâmetros que o composition-engine recebe em todas as operações.
 COMPOSITION_CONTEXT = {
@@ -118,6 +128,143 @@ INTEGRATIONS = [
                             "classification", "group", "unit",
                         )  # fmt: skip
                     }
+                },
+            },
+            {
+                "slug": "buscar-itens",
+                "name": "Buscar itens do catálogo SICRO",
+                "method": "GET",
+                "path": "/itens/",
+                "scopes": ["sicro:read"],
+                "schema": {
+                    "query": same_names(
+                        "source_files", "code", "descriptions", "descriptions__group", "limit", "offset"
+                    )
+                },
+            },
+        ],
+    },
+    {
+        "slug": "budget-engine",
+        "name": "Budget Engine",
+        "base_url": BUDGET_ENGINE_URL,
+        "timeout": 120,  # calcular-orcamento calcula várias composições
+        "audience": "budget-engine",
+        "operations": [
+            # NER -----------------------------------------------------------
+            {
+                "slug": "listar-estacoes-pluviometricas",
+                "name": "Listar estações pluviométricas",
+                "method": "GET",
+                "path": "/ner/stations",
+                "scopes": ["ner:stations:read"],
+                "schema": {"query": same_names("code", "state", "municipality", "search")},
+            },
+            {
+                "slug": "criar-calculo-ner",
+                "name": "Criar cálculo NER",
+                "method": "POST",
+                "path": "/ner/calculations",
+                "scopes": ["ner:calculations:create"],
+                "schema": {
+                    "body": same_names(
+                        "latitude", "longitude", "station_count", "adjustment", "location_name", "location_description"
+                    )
+                },
+            },
+            # BDI -----------------------------------------------------------
+            {
+                "slug": "listar-bdis",
+                "name": "Listar BDIs",
+                "method": "GET",
+                "path": "/bdi",
+                "scopes": ["bdi:read"],
+                "schema": {},
+            },
+            {
+                "slug": "listar-metodos-bdi",
+                "name": "Listar métodos de BDI",
+                "method": "GET",
+                "path": "/bdi/methods",
+                "scopes": ["bdi:read"],
+                "schema": {},
+            },
+            {
+                "slug": "consultar-bdi",
+                "name": "Consultar BDI",
+                "method": "GET",
+                "path": "/bdi/{bdi_id}",
+                "scopes": ["bdi:read"],
+                "schema": {"path": same_names("bdi_id")},
+            },
+            {
+                "slug": "criar-bdi",
+                "name": "Criar BDI",
+                "method": "POST",
+                "path": "/bdi",
+                "scopes": ["bdi:create"],
+                "schema": {"body": same_names("name", "slug", "method_id", "observation", "quotas")},
+            },
+            {
+                "slug": "atualizar-bdi",
+                "name": "Atualizar BDI",
+                "method": "PUT",
+                "path": "/bdi/{bdi_id}",
+                "scopes": ["bdi:update"],
+                "schema": {
+                    "path": same_names("bdi_id"),
+                    "body": same_names("name", "slug", "method_id", "observation", "quotas"),
+                },
+            },
+            {
+                "slug": "excluir-bdi",
+                "name": "Excluir BDI",
+                "method": "DELETE",
+                "path": "/bdi/{bdi_id}",
+                "scopes": ["bdi:delete"],
+                "schema": {"path": same_names("bdi_id")},
+            },
+            # Ocorrências de materiais --------------------------------------
+            {
+                "slug": "listar-fornecedores",
+                "name": "Listar fornecedores",
+                "method": "GET",
+                "path": "/occurrences/suppliers",
+                "scopes": ["occurrences:suppliers:read"],
+                "schema": {"query": same_names("include_inactive")},
+            },
+            {
+                "slug": "listar-locais",
+                "name": "Listar locais de fornecimento",
+                "method": "GET",
+                "path": "/occurrences/locations",
+                "scopes": ["occurrences:locations:read"],
+                "schema": {
+                    "query": same_names(
+                        "supplier_id", "state", "municipality", "material_id", "nature_id", "material_status"
+                    )
+                },
+            },
+            {
+                "slug": "consultar-local",
+                "name": "Consultar local de fornecimento",
+                "method": "GET",
+                "path": "/occurrences/locations/{location_id}",
+                "scopes": ["occurrences:locations:read"],
+                "schema": {"path": same_names("location_id")},
+            },
+            # Orçamento -------------------------------------------------------
+            {
+                "slug": "calcular-orcamento",
+                "name": "Calcular orçamento",
+                "method": "POST",
+                "path": "/budgets/calculate",
+                "scopes": ["budgets:calculate"],
+                "schema": {
+                    "body": same_names(
+                        "budget_id", "project_id", "source_file_uf", "methodology", "type_system",
+                        "monetary_base_date", "services",
+                    )  # fmt: skip
                 },
             },
         ],

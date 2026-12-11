@@ -42,6 +42,32 @@ def same_names(*names):
     return {name: name for name in names}
 
 
+# Campos do corpo das operações de projetos e orçamentos (UC-01).
+PROJECT_FIELDS = ("code", "description")
+BUDGET_FIELDS = (
+    "description", "source_file_uf", "methodology", "type_system", "monetary_base_date", "status", "domains",
+)  # fmt: skip
+SERVICE_FIELDS = ("code", "description", "unit", "quantity")
+BUDGET_COMPOSITION_FIELDS = ("composition_id", "reference_base_date", "factor", "budget_bdi_id")
+
+
+def crud_operations(*, singular, plural, label, list_path, item_path, id_name, scope, fields):
+    """listar-, criar-, consultar-, atualizar- e excluir- de um recurso."""
+    path = same_names(id_name)
+    return [
+        {"slug": f"listar-{plural}", "name": f"Listar {plural}", "method": "GET", "path": list_path,
+         "scopes": [f"{scope}:read"], "schema": {}},
+        {"slug": f"criar-{singular}", "name": f"Criar {label}", "method": "POST", "path": list_path,
+         "scopes": [f"{scope}:create"], "schema": {"body": same_names(*fields)}},
+        {"slug": f"consultar-{singular}", "name": f"Consultar {label}", "method": "GET", "path": item_path,
+         "scopes": [f"{scope}:read"], "schema": {"path": path}},
+        {"slug": f"atualizar-{singular}", "name": f"Atualizar {label}", "method": "PATCH", "path": item_path,
+         "scopes": [f"{scope}:update"], "schema": {"path": path, "body": same_names(*fields)}},
+        {"slug": f"excluir-{singular}", "name": f"Excluir {label}", "method": "DELETE", "path": item_path,
+         "scopes": [f"{scope}:delete"], "schema": {"path": path}},
+    ]  # fmt: skip
+
+
 # Parâmetros que o composition-engine recebe em todas as operações.
 COMPOSITION_CONTEXT = {
     name: name
@@ -252,6 +278,107 @@ INTEGRATIONS = [
                 "path": "/occurrences/locations/{location_id}",
                 "scopes": ["occurrences:locations:read"],
                 "schema": {"path": same_names("location_id")},
+            },
+            # Projetos (UC-01) ------------------------------------------------
+            *crud_operations(
+                singular="projeto",
+                plural="projetos",
+                label="projeto",
+                list_path="/projects",
+                item_path="/projects/{project_id}",
+                id_name="project_id",
+                scope="budgets:projects",
+                fields=PROJECT_FIELDS,
+            ),
+            # Orçamentos (UC-01) ----------------------------------------------
+            {
+                "slug": "listar-orcamentos",
+                "name": "Listar orçamentos do projeto",
+                "method": "GET",
+                "path": "/projects/{project_id}/budgets",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"path": same_names("project_id")},
+            },
+            {
+                "slug": "criar-orcamento",
+                "name": "Criar orçamento",
+                "method": "POST",
+                "path": "/projects/{project_id}/budgets",
+                "scopes": ["budgets:budgets:create"],
+                "schema": {"path": same_names("project_id"), "body": same_names(*BUDGET_FIELDS)},
+            },
+            {
+                "slug": "consultar-orcamento",
+                "name": "Consultar orçamento",
+                "method": "GET",
+                "path": "/budgets/{budget_id}",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"path": same_names("budget_id")},
+            },
+            {
+                "slug": "atualizar-orcamento",
+                "name": "Atualizar orçamento",
+                "method": "PATCH",
+                "path": "/budgets/{budget_id}",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("budget_id"), "body": same_names(*BUDGET_FIELDS)},
+            },
+            {
+                "slug": "excluir-orcamento",
+                "name": "Excluir orçamento",
+                "method": "DELETE",
+                "path": "/budgets/{budget_id}",
+                "scopes": ["budgets:budgets:delete"],
+                "schema": {"path": same_names("budget_id")},
+            },
+            # Serviços e composições do orçamento (UC-01) -----------------------
+            {
+                "slug": "criar-servico",
+                "name": "Criar serviço do orçamento",
+                "method": "POST",
+                "path": "/budgets/{budget_id}/services",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("budget_id"), "body": same_names(*SERVICE_FIELDS)},
+            },
+            {
+                "slug": "atualizar-servico",
+                "name": "Atualizar serviço do orçamento",
+                "method": "PATCH",
+                "path": "/services/{service_id}",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("service_id"), "body": same_names(*SERVICE_FIELDS)},
+            },
+            {
+                "slug": "excluir-servico",
+                "name": "Excluir serviço do orçamento",
+                "method": "DELETE",
+                "path": "/services/{service_id}",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("service_id")},
+            },
+            {
+                "slug": "adicionar-composicao",
+                "name": "Adicionar composição ao serviço",
+                "method": "POST",
+                "path": "/services/{service_id}/compositions",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("service_id"), "body": same_names(*BUDGET_COMPOSITION_FIELDS)},
+            },
+            {
+                "slug": "atualizar-composicao-orcamento",
+                "name": "Atualizar composição do orçamento",
+                "method": "PATCH",
+                "path": "/budget-compositions/{composition_id}",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("composition_id"), "body": same_names(*BUDGET_COMPOSITION_FIELDS)},
+            },
+            {
+                "slug": "remover-composicao",
+                "name": "Remover composição do orçamento",
+                "method": "DELETE",
+                "path": "/budget-compositions/{composition_id}",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("composition_id")},
             },
             # Orçamento -------------------------------------------------------
             {

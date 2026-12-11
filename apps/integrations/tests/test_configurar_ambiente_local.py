@@ -34,7 +34,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
                 ("budget-engine", AuthenticationType.MANIFOLD_JWT),
             },
         )
-        self.assertEqual(IntegrationOperation.objects.count(), 20)
+        self.assertEqual(IntegrationOperation.objects.count(), 36)
         bdi = IntegrationOperation.objects.get(slug="atualizar-bdi")
         self.assertEqual(bdi.integration.slug, "budget-engine")
         self.assertEqual((bdi.http_method, bdi.path), ("PUT", "/bdi/{bdi_id}"))
@@ -45,6 +45,12 @@ class ConfigureLocalEnvironmentTests(TestCase):
                 http_method="GET", path="/api/integrations/pricebook-engine/buscar-itens/"
             ).exists()
         )
+        budget = IntegrationOperation.objects.get(slug="criar-orcamento")
+        self.assertEqual((budget.http_method, budget.path), ("POST", "/projects/{project_id}/budgets"))
+        self.assertEqual(budget.request_schema["path"], {"project_id": "project_id"})
+        self.assertIn("domains", budget.request_schema["body"])
+        project = IntegrationOperation.objects.get(slug="atualizar-projeto")
+        self.assertEqual(project.request_schema["authentication"]["scopes"], ["budgets:projects:update"])
         calc = IntegrationOperation.objects.get(slug="calcular-composicao")
         self.assertEqual(
             calc.request_schema["authentication"], {"audience": "composition-engine", "scopes": ["composition:calculate"]}
@@ -76,8 +82,8 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual(tokens_again, {})
         self.assertIn("mantenha o token atual", output_again)
         self.assertEqual(JwtSigningKey.objects.count(), 1)
-        self.assertEqual(IntegrationOperation.objects.count(), 20)
-        self.assertEqual(TechnicalEndpoint.objects.count(), 20)
+        self.assertEqual(IntegrationOperation.objects.count(), 36)
+        self.assertEqual(TechnicalEndpoint.objects.count(), 36)
         self.assertEqual(ServiceCredential.objects.count(), 2)
         self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 5)
 

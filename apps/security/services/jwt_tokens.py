@@ -23,7 +23,6 @@ class JwtTokenService:
         audience: str,
         scopes: Sequence[str],
         ttl_seconds: int | None = None,
-        extra_claims: dict | None = None,
     ) -> str:
         if not subject:
             raise ValueError("O subject do JWT não pode ser vazio.")
@@ -61,11 +60,6 @@ class JwtTokenService:
             "exp": expires_at,
             "jti": str(uuid.uuid4()),
         }
-
-        for name, value in (extra_claims or {}).items():
-            if name in payload:
-                raise ValueError(f"A claim {name!r} é reservada e não pode ser substituída.")
-            payload[name] = value
 
         return jwt.encode(
             payload,

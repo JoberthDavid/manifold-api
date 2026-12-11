@@ -54,7 +54,3 @@ O CI (`.github/workflows/ci.yml`) roda lint, `manage.py check`, verificação de
 
 - `docs/architecture/JWT_MANIFOLD_ENGINES.md`: autenticação JWT entre o Manifold e os engines.
 - `docs/integrations/`: como integrar um serviço novo e como cadastrá-lo no Manifold.
-
-## Abrir o admin de outras aplicações
-
-Em **Aplicações com admin** cadastre cada app (slug, URL `/admin/sso/` da app e audience, por exemplo `pricebook-engine-admin`). No usuário, em **Acessos a outros admins**, libere cada app e marque se entra como administrador. A página inicial do admin lista **Abrir outro admin**; o clique gera um JWT de uso único (60 s, scope `admin:login`) e o envia por POST para a app, que valida pelo JWKS. Superusuário do Manifold entra em todas as apps habilitadas como administrador. `scripts/configurar_ambiente_local.py` já cadastra pricebook (8003) e budget (8002).

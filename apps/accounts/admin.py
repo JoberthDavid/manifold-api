@@ -3,23 +3,7 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import ReadOnlyPasswordHashField
 
-from .models import AdminApplication, AdminApplicationAccess, User
-
-# Página inicial do admin com os links "Abrir outro admin" (login integrado).
-admin.site.index_template = "admin/accounts/index.html"
-
-
-class AdminApplicationAccessInline(admin.TabularInline):
-    model = AdminApplicationAccess
-    extra = 0
-    fields = ("application", "is_admin", "enabled")
-    verbose_name_plural = "Acessos a outros admins (login integrado)"
-
-
-@admin.register(AdminApplication)
-class AdminApplicationAdmin(admin.ModelAdmin):
-    list_display = ("name", "slug", "login_url", "audience", "enabled")
-    search_fields = ("name", "slug")
+from .models import User
 
 
 class UserCreationForm(forms.ModelForm):
@@ -84,7 +68,6 @@ class CustomUserAdmin(UserAdmin):
     add_form = UserCreationForm
     form = UserChangeForm
     model = User
-    inlines = (AdminApplicationAccessInline,)
 
     list_display = (
         "email",

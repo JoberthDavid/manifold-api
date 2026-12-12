@@ -5,8 +5,8 @@ pelos motores (por exemplo, depois de apagar o banco local):
     pricebook-engine ──▶ Manifold ──▶ composition-engine   (calcular composição)
     composition-engine ──▶ Manifold ──▶ pricebook-engine   (ler composições e preços)
     budget-engine ──▶ Manifold ──▶ composition-engine      (recalcular o orçamento)
-    budget-engine ──▶ Manifold ──▶ pricebook-engine        (estações pluviométricas do NER)
-    eng-app ──▶ Manifold ──▶ budget-engine                 (orçamentos, BDI, NER, ocorrências)
+    budget-engine ──▶ Manifold ──▶ pricebook-engine        (estações do NER, preços SICRO das cotações)
+    eng-app ──▶ Manifold ──▶ budget-engine                 (orçamentos, BDI, NER, ocorrências, cotações)
     eng-app ──▶ Manifold ──▶ pricebook-engine              (catálogo SICRO, estações do NER)
 
 Rode na pasta do manifold-api, depois do migrate:
@@ -54,6 +54,10 @@ BUDGET_FIELDS = (
 )  # fmt: skip
 SERVICE_FIELDS = ("code", "description", "unit", "quantity")
 BUDGET_COMPOSITION_FIELDS = ("composition_id", "reference_base_date", "factor", "budget_bdi_id")
+QUOTATION_FIELDS = (
+    "supplier_location_id", "material_code", "quoted_at", "valid_until", "unit_price", "unit", "status",
+    "source_document", "notes",
+)  # fmt: skip
 
 
 def crud_operations(*, singular, plural, label, list_path, item_path, id_name, scope, fields):
@@ -305,6 +309,82 @@ INTEGRATIONS = [
                 "path": "/budgets/{budget_id}/schedule",
                 "scopes": ["budgets:budgets:update"],
                 "schema": {"path": same_names("budget_id")},
+            },
+            # Cotação de materiais (UC8): cotações dos fornecedores e a pesquisa
+            # de preços do orçamento, comparadas com o preço SICRO.
+            {
+                "slug": "listar-cotacoes",
+                "name": "Listar cotações de materiais",
+                "method": "GET",
+                "path": "/quotations",
+                "scopes": ["quotations:quotations:read"],
+                "schema": {
+                    "query": same_names(
+                        "material_code", "supplier_id", "supplier_location_id", "status", "search",
+                        "compare_uf", "compare_data_base",
+                    )  # fmt: skip
+                },
+            },
+            {
+                "slug": "criar-cotacao",
+                "name": "Criar cotação de material",
+                "method": "POST",
+                "path": "/quotations",
+                "scopes": ["quotations:quotations:create"],
+                "schema": {"body": same_names(*QUOTATION_FIELDS)},
+            },
+            {
+                "slug": "consultar-cotacao",
+                "name": "Consultar cotação de material",
+                "method": "GET",
+                "path": "/quotations/{quotation_id}",
+                "scopes": ["quotations:quotations:read"],
+                "schema": {"path": same_names("quotation_id")},
+            },
+            {
+                "slug": "atualizar-cotacao",
+                "name": "Atualizar cotação de material",
+                "method": "PATCH",
+                "path": "/quotations/{quotation_id}",
+                "scopes": ["quotations:quotations:update"],
+                "schema": {
+                    "path": same_names("quotation_id"),
+                    "body": same_names(
+                        "quoted_at", "valid_until", "unit_price", "unit", "status", "source_document", "notes"
+                    ),
+                },
+            },
+            {
+                "slug": "excluir-cotacao",
+                "name": "Excluir cotação de material",
+                "method": "DELETE",
+                "path": "/quotations/{quotation_id}",
+                "scopes": ["quotations:quotations:delete"],
+                "schema": {"path": same_names("quotation_id")},
+            },
+            {
+                "slug": "listar-cotacoes-orcamento",
+                "name": "Listar cotações do orçamento",
+                "method": "GET",
+                "path": "/budgets/{budget_id}/quotations",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"path": same_names("budget_id")},
+            },
+            {
+                "slug": "vincular-cotacao-orcamento",
+                "name": "Usar cotação no orçamento",
+                "method": "POST",
+                "path": "/budgets/{budget_id}/quotations",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("budget_id"), "body": same_names("quotation_id", "notes")},
+            },
+            {
+                "slug": "desvincular-cotacao-orcamento",
+                "name": "Tirar cotação do orçamento",
+                "method": "DELETE",
+                "path": "/budgets/{budget_id}/quotations/{link_id}",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("budget_id", "link_id")},
             },
             # BDI -----------------------------------------------------------
             {
@@ -577,7 +657,8 @@ SERVICES = {
     # O composition-engine só aceita o JWT do Manifold: o calcular-orcamento
     # do budget-engine calcula cada composição por este gateway, e a curva
     # ABC de insumos valoriza os insumos de cada uma. O cálculo do NER lê
-    # as estações pluviométricas do pricebook-engine.
+    # as estações pluviométricas do pricebook-engine, e as cotações de
+    # materiais, os preços SICRO.
     "budget-engine": {
         "name": "Budget Engine",
         "env": "MANIFOLD_API_TOKEN",
@@ -585,6 +666,7 @@ SERVICES = {
             ("composition-engine", "calcular-composicao"),
             ("composition-engine", "valorizar-insumos-composicao"),
             ("pricebook-engine", "listar-estacoes-pluviometricas"),
+            ("pricebook-engine", "buscar-valores-monetarios"),
         ],
         "audience": "budget-engine",
     },

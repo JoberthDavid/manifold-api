@@ -34,7 +34,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
                 ("budget-engine", AuthenticationType.MANIFOLD_JWT),
             },
         )
-        self.assertEqual(IntegrationOperation.objects.count(), 51)
+        self.assertEqual(IntegrationOperation.objects.count(), 59)
         bdi = IntegrationOperation.objects.get(slug="atualizar-bdi")
         self.assertEqual(bdi.integration.slug, "budget-engine")
         self.assertEqual((bdi.http_method, bdi.path), ("PUT", "/bdi/{bdi_id}"))
@@ -82,6 +82,23 @@ class ConfigureLocalEnvironmentTests(TestCase):
         valued = IntegrationOperation.objects.get(slug="valorizar-insumos-composicao")
         self.assertEqual((valued.http_method, valued.path), ("POST", "/compositions/{composition_code}/inputs"))
         self.assertEqual(valued.integration.slug, "composition-engine")
+        quotations = IntegrationOperation.objects.get(slug="listar-cotacoes")
+        self.assertEqual((quotations.http_method, quotations.path), ("GET", "/quotations"))
+        self.assertIn("compare_data_base", quotations.request_schema["query"])
+        self.assertEqual(quotations.request_schema["authentication"]["scopes"], ["quotations:quotations:read"])
+        create_quotation = IntegrationOperation.objects.get(slug="criar-cotacao")
+        self.assertEqual(
+            set(create_quotation.request_schema["body"]),
+            {
+                "supplier_location_id", "material_code", "quoted_at", "valid_until", "unit_price", "unit",
+                "status", "source_document", "notes",
+            },
+        )  # fmt: skip
+        link = IntegrationOperation.objects.get(slug="vincular-cotacao-orcamento")
+        self.assertEqual((link.http_method, link.path), ("POST", "/budgets/{budget_id}/quotations"))
+        self.assertEqual(link.request_schema["authentication"]["scopes"], ["budgets:budgets:update"])
+        unlink = IntegrationOperation.objects.get(slug="desvincular-cotacao-orcamento")
+        self.assertEqual(unlink.path, "/budgets/{budget_id}/quotations/{link_id}")
         schedule = IntegrationOperation.objects.get(slug="atualizar-cronograma")
         self.assertEqual((schedule.http_method, schedule.path), ("PUT", "/budgets/{budget_id}/schedule"))
         self.assertEqual(
@@ -130,6 +147,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
             [
                 "/api/integrations/composition-engine/calcular-composicao/",
                 "/api/integrations/composition-engine/valorizar-insumos-composicao/",
+                "/api/integrations/pricebook-engine/buscar-valores-monetarios/",
                 "/api/integrations/pricebook-engine/listar-estacoes-pluviometricas/",
             ],
         )
@@ -153,10 +171,10 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual(tokens_again, {})
         self.assertIn("mantenha o token atual", output_again)
         self.assertEqual(JwtSigningKey.objects.count(), 1)
-        self.assertEqual(IntegrationOperation.objects.count(), 51)
-        self.assertEqual(TechnicalEndpoint.objects.count(), 51)
+        self.assertEqual(IntegrationOperation.objects.count(), 59)
+        self.assertEqual(TechnicalEndpoint.objects.count(), 59)
         self.assertEqual(ServiceCredential.objects.count(), 3)
-        self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 8)
+        self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 9)
 
 
 class RetiredOperationTests(TestCase):

@@ -125,6 +125,16 @@ INTEGRATIONS = [
                 "scopes": ["composition:explosion"],
                 "schema": {"path": {"composition_code": "composition_code"}, "query": COMPOSITION_CONTEXT},
             },
+            # Transportes (UC10): fator (t por unidade da raiz) por item
+            # transportado × transporte, de todos os níveis da árvore.
+            {
+                "slug": "fatores-transporte-composicao",
+                "name": "Fatores de transporte da composição",
+                "method": "GET",
+                "path": "/compositions/{composition_code}/transports",
+                "scopes": ["composition:explosion"],
+                "schema": {"path": {"composition_code": "composition_code"}, "query": COMPOSITION_CONTEXT},
+            },
         ],
     },
     {
@@ -334,6 +344,40 @@ INTEGRATIONS = [
                     "path": same_names("budget_id"),
                     "body": same_names("duration_months", "start_month", "distributions"),
                 },
+            },
+            # Transportes do orçamento (UC10): relatório auxiliar, rotas por
+            # serviço, modo (nas composições ou serviços de transporte).
+            {
+                "slug": "consultar-transportes-orcamento",
+                "name": "Consultar transportes do orçamento",
+                "method": "GET",
+                "path": "/budgets/{budget_id}/transports",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"path": same_names("budget_id"), "query": same_names("refresh")},
+            },
+            {
+                "slug": "atualizar-modo-transporte",
+                "name": "Atualizar modo de transporte do orçamento",
+                "method": "PATCH",
+                "path": "/budgets/{budget_id}/transports",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("budget_id"), "body": same_names("mode")},
+            },
+            {
+                "slug": "gravar-rotas-transporte",
+                "name": "Gravar rotas de transporte",
+                "method": "PUT",
+                "path": "/budgets/{budget_id}/transports/routes",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("budget_id"), "body": same_names("routes")},
+            },
+            {
+                "slug": "gerar-servicos-transporte",
+                "name": "Gerar serviços de transporte",
+                "method": "POST",
+                "path": "/budgets/{budget_id}/transports/services",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("budget_id")},
             },
             {
                 "slug": "excluir-cronograma",
@@ -699,6 +743,7 @@ SERVICES = {
         "calls": [
             ("composition-engine", "calcular-composicao"),
             ("composition-engine", "valorizar-insumos-composicao"),
+            ("composition-engine", "fatores-transporte-composicao"),
             ("pricebook-engine", "listar-estacoes-pluviometricas"),
             ("pricebook-engine", "buscar-valores-monetarios"),
             ("pricebook-engine", "listar-indices-reajustamento"),

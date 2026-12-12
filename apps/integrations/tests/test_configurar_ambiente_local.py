@@ -34,7 +34,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
                 ("budget-engine", AuthenticationType.MANIFOLD_JWT),
             },
         )
-        self.assertEqual(IntegrationOperation.objects.count(), 62)
+        self.assertEqual(IntegrationOperation.objects.count(), 67)
         bdi = IntegrationOperation.objects.get(slug="atualizar-bdi")
         self.assertEqual(bdi.integration.slug, "budget-engine")
         self.assertEqual((bdi.http_method, bdi.path), ("PUT", "/bdi/{bdi_id}"))
@@ -118,6 +118,22 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual(schedule.request_schema["authentication"]["scopes"], ["budgets:budgets:update"])
         self.assertTrue(IntegrationOperation.objects.filter(slug="consultar-cronograma").exists())
         self.assertTrue(IntegrationOperation.objects.filter(slug="excluir-cronograma").exists())
+        factors = IntegrationOperation.objects.get(slug="fatores-transporte-composicao")
+        self.assertEqual(
+            (factors.integration.slug, factors.http_method, factors.path),
+            ("composition-engine", "GET", "/compositions/{composition_code}/transports"),
+        )
+        self.assertEqual(factors.request_schema["authentication"]["scopes"], ["composition:explosion"])
+        report = IntegrationOperation.objects.get(slug="consultar-transportes-orcamento")
+        self.assertEqual((report.http_method, report.path), ("GET", "/budgets/{budget_id}/transports"))
+        self.assertEqual(report.request_schema["query"], {"refresh": "refresh"})
+        mode = IntegrationOperation.objects.get(slug="atualizar-modo-transporte")
+        self.assertEqual((mode.http_method, mode.request_schema["body"]), ("PATCH", {"mode": "mode"}))
+        routes = IntegrationOperation.objects.get(slug="gravar-rotas-transporte")
+        self.assertEqual((routes.http_method, routes.path), ("PUT", "/budgets/{budget_id}/transports/routes"))
+        self.assertEqual(routes.request_schema["authentication"]["scopes"], ["budgets:budgets:update"])
+        generate = IntegrationOperation.objects.get(slug="gerar-servicos-transporte")
+        self.assertEqual((generate.http_method, generate.path), ("POST", "/budgets/{budget_id}/transports/services"))
         bdi_calc = IntegrationOperation.objects.get(slug="calcular-bdi")
         self.assertEqual((bdi_calc.http_method, bdi_calc.path), ("POST", "/bdi/calculate"))
         self.assertEqual(bdi_calc.request_schema["authentication"]["scopes"], ["bdi:read"])
@@ -156,6 +172,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
             sorted(ServiceTechnicalEndpoint.objects.filter(service=budget).values_list("endpoint__path", flat=True)),
             [
                 "/api/integrations/composition-engine/calcular-composicao/",
+                "/api/integrations/composition-engine/fatores-transporte-composicao/",
                 "/api/integrations/composition-engine/valorizar-insumos-composicao/",
                 "/api/integrations/pricebook-engine/buscar-valores-indices/",
                 "/api/integrations/pricebook-engine/buscar-valores-monetarios/",
@@ -183,10 +200,10 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual(tokens_again, {})
         self.assertIn("mantenha o token atual", output_again)
         self.assertEqual(JwtSigningKey.objects.count(), 1)
-        self.assertEqual(IntegrationOperation.objects.count(), 62)
-        self.assertEqual(TechnicalEndpoint.objects.count(), 62)
+        self.assertEqual(IntegrationOperation.objects.count(), 67)
+        self.assertEqual(TechnicalEndpoint.objects.count(), 67)
         self.assertEqual(ServiceCredential.objects.count(), 3)
-        self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 11)
+        self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 12)
 
 
 class RetiredOperationTests(TestCase):

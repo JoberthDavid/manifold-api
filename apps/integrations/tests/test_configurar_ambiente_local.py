@@ -85,8 +85,16 @@ class ConfigureLocalEnvironmentTests(TestCase):
             ["/api/integrations/composition-engine/calcular-composicao/"],
         )
         self.assertEqual(ServiceTechnicalEndpoint.objects.filter(service=engine).count(), 4)
+        budget = Service.objects.get(slug="budget-engine")
+        self.assertEqual(
+            list(ServiceTechnicalEndpoint.objects.filter(service=budget).values_list("endpoint__path", flat=True)),
+            ["/api/integrations/composition-engine/calcular-composicao/"],
+        )
 
-        self.assertEqual(set(tokens), {"pricebook-engine", "composition-engine"})
+        self.assertEqual(set(tokens), {"pricebook-engine", "composition-engine", "budget-engine"})
+        self.assertEqual(ServiceCredentialService.inspect(tokens["budget-engine"]).service, budget)
+        self.assertIn(f"MANIFOLD_API_TOKEN={tokens['budget-engine']}", output)
+        self.assertIn("MANIFOLD_JWT_AUDIENCE=budget-engine", output)
         self.assertEqual(ServiceCredentialService.inspect(tokens["pricebook-engine"]).service, pricebook)
         self.assertIn(f"MANIFOLD_SERVICE_TOKEN={tokens['pricebook-engine']}", output)
         self.assertIn(f"MANIFOLD_API_TOKEN={tokens['composition-engine']}", output)
@@ -98,8 +106,8 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual(JwtSigningKey.objects.count(), 1)
         self.assertEqual(IntegrationOperation.objects.count(), 40)
         self.assertEqual(TechnicalEndpoint.objects.count(), 40)
-        self.assertEqual(ServiceCredential.objects.count(), 2)
-        self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 5)
+        self.assertEqual(ServiceCredential.objects.count(), 3)
+        self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 6)
 
 
 class RenameOldScraperIntegrationTests(TestCase):

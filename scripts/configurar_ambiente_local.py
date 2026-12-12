@@ -4,6 +4,7 @@ pelos motores (por exemplo, depois de apagar o banco local):
 
     pricebook-engine ──▶ Manifold ──▶ composition-engine   (calcular composição)
     composition-engine ──▶ Manifold ──▶ pricebook-engine   (ler composições e preços)
+    budget-engine ──▶ Manifold ──▶ composition-engine      (recalcular o orçamento)
     eng-app ──▶ Manifold ──▶ budget-engine                 (orçamentos, BDI, NER, ocorrências)
     eng-app ──▶ Manifold ──▶ pricebook-engine              (catálogo SICRO)
 
@@ -18,8 +19,8 @@ O que ele faz (pode rodar de novo: cria o que falta e corrige o resto):
    interno do Manifold, e as operações de cada uma, com audience e
    scopes (uma integração antiga com slug "scraper" é renomeada);
 3. o endpoint técnico de cada operação;
-4. os serviços consumidores, "pricebook-engine" e "composition-engine",
-   e o que cada um pode chamar;
+4. os serviços consumidores, "pricebook-engine", "composition-engine" e
+   "budget-engine", e o que cada um pode chamar;
 5. um token para cada serviço, só se ele ainda não tiver um ativo. O
    token aparece UMA vez, no fim, junto com as linhas para o .env de
    cada projeto. Perdeu? No admin, Service credentials › Trocar token.
@@ -452,6 +453,14 @@ SERVICES = {
             ("pricebook-engine", "buscar-valores-monetarios"),
         ],
         "audience": "composition-engine",
+    },
+    # O composition-engine só aceita o JWT do Manifold: o calcular-orcamento
+    # do budget-engine calcula cada composição por este gateway.
+    "budget-engine": {
+        "name": "Budget Engine",
+        "env": "MANIFOLD_API_TOKEN",
+        "calls": [("composition-engine", "calcular-composicao")],
+        "audience": "budget-engine",
     },
 }
 

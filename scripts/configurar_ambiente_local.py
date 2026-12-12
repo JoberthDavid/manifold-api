@@ -265,7 +265,8 @@ INTEGRATIONS = [
                 "schema": {"path": same_names("budget_id"), "query": same_names("a_limit", "b_limit")},
             },
             # Curva ABC de insumos (UC7): soma os insumos valorizados de cada
-            # composição pela quantidade dela no orçamento.
+            # composição pela quantidade dela no orçamento. "refresh" ignora o
+            # cache das composições no budget-engine.
             {
                 "slug": "curva-abc-insumos",
                 "name": "Curva ABC de insumos",
@@ -274,7 +275,7 @@ INTEGRATIONS = [
                 "scopes": ["budgets:budgets:read"],
                 "schema": {
                     "path": same_names("budget_id"),
-                    "query": same_names("group", "a_limit", "b_limit"),
+                    "query": same_names("group", "a_limit", "b_limit", "refresh"),
                 },
             },
             # Cronograma físico-financeiro (UC6): valores sobre o preço com BDI.

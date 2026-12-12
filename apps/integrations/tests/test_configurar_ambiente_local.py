@@ -78,7 +78,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual(abc.request_schema["authentication"]["scopes"], ["budgets:budgets:read"])
         inputs_abc = IntegrationOperation.objects.get(slug="curva-abc-insumos")
         self.assertEqual((inputs_abc.http_method, inputs_abc.path), ("GET", "/budgets/{budget_id}/abc/inputs"))
-        self.assertEqual(set(inputs_abc.request_schema["query"]), {"group", "a_limit", "b_limit"})
+        self.assertEqual(set(inputs_abc.request_schema["query"]), {"group", "a_limit", "b_limit", "refresh"})
         valued = IntegrationOperation.objects.get(slug="valorizar-insumos-composicao")
         self.assertEqual((valued.http_method, valued.path), ("POST", "/compositions/{composition_code}/inputs"))
         self.assertEqual(valued.integration.slug, "composition-engine")

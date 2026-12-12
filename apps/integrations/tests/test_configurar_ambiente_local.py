@@ -95,9 +95,11 @@ class ConfigureLocalEnvironmentTests(TestCase):
             set(create_quotation.request_schema["body"]),
             {
                 "supplier_location_id", "material_code", "quoted_at", "valid_until", "unit_price", "unit",
-                "status", "source_document", "notes", "adjustment_index_id",
+                "status", "source_document", "notes", "adjustment_index_id", "unit_conversion_factor",
             },
         )  # fmt: skip
+        update_quotation = IntegrationOperation.objects.get(slug="atualizar-cotacao")
+        self.assertIn("unit_conversion_factor", update_quotation.request_schema["body"])
         link = IntegrationOperation.objects.get(slug="vincular-cotacao-orcamento")
         self.assertEqual((link.http_method, link.path), ("POST", "/budgets/{budget_id}/quotations"))
         self.assertEqual(link.request_schema["authentication"]["scopes"], ["budgets:budgets:update"])

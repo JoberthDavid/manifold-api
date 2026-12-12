@@ -56,7 +56,7 @@ SERVICE_FIELDS = ("code", "description", "unit", "quantity")
 BUDGET_COMPOSITION_FIELDS = ("composition_id", "reference_base_date", "factor", "budget_bdi_id")
 QUOTATION_FIELDS = (
     "supplier_location_id", "material_code", "quoted_at", "valid_until", "unit_price", "unit", "status",
-    "source_document", "notes", "adjustment_index_id",
+    "source_document", "notes", "adjustment_index_id", "unit_conversion_factor",
 )  # fmt: skip
 
 
@@ -374,7 +374,7 @@ INTEGRATIONS = [
                     "path": same_names("quotation_id"),
                     "body": same_names(
                         "quoted_at", "valid_until", "unit_price", "unit", "status", "source_document", "notes",
-                        "adjustment_index_id",
+                        "adjustment_index_id", "unit_conversion_factor",
                     ),
                 },
             },

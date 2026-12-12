@@ -103,6 +103,16 @@ INTEGRATIONS = [
                 "scopes": ["composition:calculate"],
                 "schema": {"path": {"composition_code": "composition_code"}, "query": COMPOSITION_CONTEXT},
             },
+            # Insumos explodidos e valorizados (UC7): a curva ABC de insumos
+            # do budget-engine chama esta operação para cada composição.
+            {
+                "slug": "valorizar-insumos-composicao",
+                "name": "Valorizar insumos da composição",
+                "method": "POST",
+                "path": "/compositions/{composition_code}/inputs",
+                "scopes": ["composition:calculate"],
+                "schema": {"path": {"composition_code": "composition_code"}, "query": COMPOSITION_CONTEXT},
+            },
             {
                 "slug": "explodir-composicao",
                 "name": "Explodir composição",
@@ -253,6 +263,19 @@ INTEGRATIONS = [
                 "path": "/budgets/{budget_id}/abc/compositions",
                 "scopes": ["budgets:budgets:read"],
                 "schema": {"path": same_names("budget_id"), "query": same_names("a_limit", "b_limit")},
+            },
+            # Curva ABC de insumos (UC7): soma os insumos valorizados de cada
+            # composição pela quantidade dela no orçamento.
+            {
+                "slug": "curva-abc-insumos",
+                "name": "Curva ABC de insumos",
+                "method": "GET",
+                "path": "/budgets/{budget_id}/abc/inputs",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {
+                    "path": same_names("budget_id"),
+                    "query": same_names("group", "a_limit", "b_limit"),
+                },
             },
             # Cronograma físico-financeiro (UC6): valores sobre o preço com BDI.
             {
@@ -551,13 +574,15 @@ SERVICES = {
         "audience": "composition-engine",
     },
     # O composition-engine só aceita o JWT do Manifold: o calcular-orcamento
-    # do budget-engine calcula cada composição por este gateway. O cálculo
-    # do NER lê as estações pluviométricas do pricebook-engine.
+    # do budget-engine calcula cada composição por este gateway, e a curva
+    # ABC de insumos valoriza os insumos de cada uma. O cálculo do NER lê
+    # as estações pluviométricas do pricebook-engine.
     "budget-engine": {
         "name": "Budget Engine",
         "env": "MANIFOLD_API_TOKEN",
         "calls": [
             ("composition-engine", "calcular-composicao"),
+            ("composition-engine", "valorizar-insumos-composicao"),
             ("pricebook-engine", "listar-estacoes-pluviometricas"),
         ],
         "audience": "budget-engine",

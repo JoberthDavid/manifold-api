@@ -34,7 +34,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
                 ("budget-engine", AuthenticationType.MANIFOLD_JWT),
             },
         )
-        self.assertEqual(IntegrationOperation.objects.count(), 49)
+        self.assertEqual(IntegrationOperation.objects.count(), 51)
         bdi = IntegrationOperation.objects.get(slug="atualizar-bdi")
         self.assertEqual(bdi.integration.slug, "budget-engine")
         self.assertEqual((bdi.http_method, bdi.path), ("PUT", "/bdi/{bdi_id}"))
@@ -76,6 +76,12 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual((abc.http_method, abc.path), ("GET", "/budgets/{budget_id}/abc/compositions"))
         self.assertEqual(abc.request_schema["query"], {"a_limit": "a_limit", "b_limit": "b_limit"})
         self.assertEqual(abc.request_schema["authentication"]["scopes"], ["budgets:budgets:read"])
+        inputs_abc = IntegrationOperation.objects.get(slug="curva-abc-insumos")
+        self.assertEqual((inputs_abc.http_method, inputs_abc.path), ("GET", "/budgets/{budget_id}/abc/inputs"))
+        self.assertEqual(set(inputs_abc.request_schema["query"]), {"group", "a_limit", "b_limit"})
+        valued = IntegrationOperation.objects.get(slug="valorizar-insumos-composicao")
+        self.assertEqual((valued.http_method, valued.path), ("POST", "/compositions/{composition_code}/inputs"))
+        self.assertEqual(valued.integration.slug, "composition-engine")
         schedule = IntegrationOperation.objects.get(slug="atualizar-cronograma")
         self.assertEqual((schedule.http_method, schedule.path), ("PUT", "/budgets/{budget_id}/schedule"))
         self.assertEqual(
@@ -123,6 +129,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
             sorted(ServiceTechnicalEndpoint.objects.filter(service=budget).values_list("endpoint__path", flat=True)),
             [
                 "/api/integrations/composition-engine/calcular-composicao/",
+                "/api/integrations/composition-engine/valorizar-insumos-composicao/",
                 "/api/integrations/pricebook-engine/listar-estacoes-pluviometricas/",
             ],
         )
@@ -146,10 +153,10 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual(tokens_again, {})
         self.assertIn("mantenha o token atual", output_again)
         self.assertEqual(JwtSigningKey.objects.count(), 1)
-        self.assertEqual(IntegrationOperation.objects.count(), 49)
-        self.assertEqual(TechnicalEndpoint.objects.count(), 49)
+        self.assertEqual(IntegrationOperation.objects.count(), 51)
+        self.assertEqual(TechnicalEndpoint.objects.count(), 51)
         self.assertEqual(ServiceCredential.objects.count(), 3)
-        self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 7)
+        self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 8)
 
 
 class RetiredOperationTests(TestCase):

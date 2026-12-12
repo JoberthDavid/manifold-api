@@ -275,6 +275,15 @@ INTEGRATIONS = [
                 "scopes": ["bdi:delete"],
                 "schema": {"path": same_names("bdi_id")},
             },
+            # Calcula o BDI das parcelas, sem gravar (tela de BDI, UC5).
+            {
+                "slug": "calcular-bdi",
+                "name": "Calcular BDI",
+                "method": "POST",
+                "path": "/bdi/calculate",
+                "scopes": ["bdi:read"],
+                "schema": {"body": same_names("quotas")},
+            },
             # Ocorrências de materiais --------------------------------------
             {
                 "slug": "listar-fornecedores",

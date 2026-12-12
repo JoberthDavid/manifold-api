@@ -34,7 +34,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
                 ("budget-engine", AuthenticationType.MANIFOLD_JWT),
             },
         )
-        self.assertEqual(IntegrationOperation.objects.count(), 41)
+        self.assertEqual(IntegrationOperation.objects.count(), 42)
         bdi = IntegrationOperation.objects.get(slug="atualizar-bdi")
         self.assertEqual(bdi.integration.slug, "budget-engine")
         self.assertEqual((bdi.http_method, bdi.path), ("PUT", "/bdi/{bdi_id}"))
@@ -64,6 +64,9 @@ class ConfigureLocalEnvironmentTests(TestCase):
         )
         items = IntegrationOperation.objects.get(slug="buscar-itens")
         self.assertIn("search", items.request_schema["query"])
+        bdi_calc = IntegrationOperation.objects.get(slug="calcular-bdi")
+        self.assertEqual((bdi_calc.http_method, bdi_calc.path), ("POST", "/bdi/calculate"))
+        self.assertEqual(bdi_calc.request_schema["authentication"]["scopes"], ["bdi:read"])
         method = IntegrationOperation.objects.get(slug="criar-metodo-bdi")
         self.assertEqual((method.http_method, method.path), ("POST", "/bdi/methods"))
         self.assertEqual(method.request_schema["body"], {"method": "method"})
@@ -113,8 +116,8 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual(tokens_again, {})
         self.assertIn("mantenha o token atual", output_again)
         self.assertEqual(JwtSigningKey.objects.count(), 1)
-        self.assertEqual(IntegrationOperation.objects.count(), 41)
-        self.assertEqual(TechnicalEndpoint.objects.count(), 41)
+        self.assertEqual(IntegrationOperation.objects.count(), 42)
+        self.assertEqual(TechnicalEndpoint.objects.count(), 42)
         self.assertEqual(ServiceCredential.objects.count(), 3)
         self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 6)
 

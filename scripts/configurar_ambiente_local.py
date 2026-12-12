@@ -152,9 +152,22 @@ INTEGRATIONS = [
                         name: name
                         for name in (
                             "generic_item", "generic_item__in", "type_system", "source_file", "source_file_uf",
-                            "classification", "group", "unit",
+                            "classification", "group", "unit", "search", "limit", "offset", "ordering",
                         )  # fmt: skip
                     }
+                },
+            },
+            # UFs e datas-base carregadas (filtros da tela de materiais).
+            {
+                "slug": "listar-arquivos-base",
+                "name": "Listar arquivos-base carregados",
+                "method": "GET",
+                "path": "/arquivos-base/",
+                "scopes": ["sicro:read"],
+                "schema": {
+                    "query": same_names(
+                        "type_file", "uf", "data_base", "methodology", "type_system", "ordering", "limit", "offset"
+                    )
                 },
             },
             {

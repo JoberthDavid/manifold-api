@@ -243,6 +243,15 @@ INTEGRATIONS = [
                 "scopes": ["budgets:budgets:update"],
                 "schema": {"path": same_names("budget_id")},
             },
+            # Curva ABC das composições (UC3): o budget-engine calcula o orçamento.
+            {
+                "slug": "curva-abc-composicoes",
+                "name": "Curva ABC de composições",
+                "method": "GET",
+                "path": "/budgets/{budget_id}/abc/compositions",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"path": same_names("budget_id"), "query": same_names("a_limit", "b_limit")},
+            },
             # BDI -----------------------------------------------------------
             {
                 "slug": "listar-bdis",

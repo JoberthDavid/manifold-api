@@ -34,7 +34,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
                 ("budget-engine", AuthenticationType.MANIFOLD_JWT),
             },
         )
-        self.assertEqual(IntegrationOperation.objects.count(), 45)
+        self.assertEqual(IntegrationOperation.objects.count(), 46)
         bdi = IntegrationOperation.objects.get(slug="atualizar-bdi")
         self.assertEqual(bdi.integration.slug, "budget-engine")
         self.assertEqual((bdi.http_method, bdi.path), ("PUT", "/bdi/{bdi_id}"))
@@ -72,6 +72,10 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual((ner_link.http_method, ner_link.path), ("PUT", "/budgets/{budget_id}/ner"))
         self.assertEqual(ner_link.request_schema["body"], {"calculation_id": "calculation_id"})
         self.assertEqual(ner_link.request_schema["authentication"]["scopes"], ["budgets:budgets:update"])
+        abc = IntegrationOperation.objects.get(slug="curva-abc-composicoes")
+        self.assertEqual((abc.http_method, abc.path), ("GET", "/budgets/{budget_id}/abc/compositions"))
+        self.assertEqual(abc.request_schema["query"], {"a_limit": "a_limit", "b_limit": "b_limit"})
+        self.assertEqual(abc.request_schema["authentication"]["scopes"], ["budgets:budgets:read"])
         bdi_calc = IntegrationOperation.objects.get(slug="calcular-bdi")
         self.assertEqual((bdi_calc.http_method, bdi_calc.path), ("POST", "/bdi/calculate"))
         self.assertEqual(bdi_calc.request_schema["authentication"]["scopes"], ["bdi:read"])
@@ -124,8 +128,8 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual(tokens_again, {})
         self.assertIn("mantenha o token atual", output_again)
         self.assertEqual(JwtSigningKey.objects.count(), 1)
-        self.assertEqual(IntegrationOperation.objects.count(), 45)
-        self.assertEqual(TechnicalEndpoint.objects.count(), 45)
+        self.assertEqual(IntegrationOperation.objects.count(), 46)
+        self.assertEqual(TechnicalEndpoint.objects.count(), 46)
         self.assertEqual(ServiceCredential.objects.count(), 3)
         self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 6)
 

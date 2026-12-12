@@ -34,7 +34,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
                 ("budget-engine", AuthenticationType.MANIFOLD_JWT),
             },
         )
-        self.assertEqual(IntegrationOperation.objects.count(), 61)
+        self.assertEqual(IntegrationOperation.objects.count(), 62)
         bdi = IntegrationOperation.objects.get(slug="atualizar-bdi")
         self.assertEqual(bdi.integration.slug, "budget-engine")
         self.assertEqual((bdi.http_method, bdi.path), ("PUT", "/bdi/{bdi_id}"))
@@ -98,6 +98,10 @@ class ConfigureLocalEnvironmentTests(TestCase):
                 "status", "source_document", "notes", "adjustment_index_id", "unit_conversion_factor",
             },
         )  # fmt: skip
+        masses = IntegrationOperation.objects.get(slug="buscar-massas-unitarias")
+        self.assertEqual((masses.http_method, masses.path), ("GET", "/massas-unitarias/"))
+        self.assertEqual(set(masses.request_schema["query"]), {"code__in", "data_base"})
+        self.assertEqual(masses.request_schema["authentication"]["scopes"], ["sicro:read"])
         update_quotation = IntegrationOperation.objects.get(slug="atualizar-cotacao")
         self.assertIn("unit_conversion_factor", update_quotation.request_schema["body"])
         link = IntegrationOperation.objects.get(slug="vincular-cotacao-orcamento")
@@ -179,8 +183,8 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual(tokens_again, {})
         self.assertIn("mantenha o token atual", output_again)
         self.assertEqual(JwtSigningKey.objects.count(), 1)
-        self.assertEqual(IntegrationOperation.objects.count(), 61)
-        self.assertEqual(TechnicalEndpoint.objects.count(), 61)
+        self.assertEqual(IntegrationOperation.objects.count(), 62)
+        self.assertEqual(TechnicalEndpoint.objects.count(), 62)
         self.assertEqual(ServiceCredential.objects.count(), 3)
         self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 11)
 

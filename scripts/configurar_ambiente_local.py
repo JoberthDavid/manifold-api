@@ -184,6 +184,16 @@ INTEGRATIONS = [
                     }
                 },
             },
+            {
+                # Massa (t) por unidade dos materiais, tirada dos analíticos do
+                # SICRO: sugere a conversão de unidades das cotações.
+                "slug": "buscar-massas-unitarias",
+                "name": "Buscar massas por unidade dos materiais",
+                "method": "GET",
+                "path": "/massas-unitarias/",
+                "scopes": ["sicro:read"],
+                "schema": {"query": same_names("code__in", "data_base")},
+            },
             # UFs e datas-base carregadas (filtros da tela de materiais).
             # Índices de reajustamento do DNIT: o eng-app lista as séries, o
             # budget-engine reajusta as cotações de materiais (UC8).

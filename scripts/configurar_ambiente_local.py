@@ -215,6 +215,31 @@ INTEGRATIONS = [
                     )
                 },
             },
+            # NER do orçamento (UC4): referência para os serviços de roçada.
+            {
+                "slug": "consultar-ner-orcamento",
+                "name": "Consultar NER do orçamento",
+                "method": "GET",
+                "path": "/budgets/{budget_id}/ner",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"path": same_names("budget_id")},
+            },
+            {
+                "slug": "vincular-ner-orcamento",
+                "name": "Vincular NER ao orçamento",
+                "method": "PUT",
+                "path": "/budgets/{budget_id}/ner",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("budget_id"), "body": same_names("calculation_id")},
+            },
+            {
+                "slug": "desvincular-ner-orcamento",
+                "name": "Desvincular NER do orçamento",
+                "method": "DELETE",
+                "path": "/budgets/{budget_id}/ner",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("budget_id")},
+            },
             # BDI -----------------------------------------------------------
             {
                 "slug": "listar-bdis",

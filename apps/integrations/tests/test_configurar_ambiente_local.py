@@ -34,7 +34,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
                 ("budget-engine", AuthenticationType.MANIFOLD_JWT),
             },
         )
-        self.assertEqual(IntegrationOperation.objects.count(), 59)
+        self.assertEqual(IntegrationOperation.objects.count(), 61)
         bdi = IntegrationOperation.objects.get(slug="atualizar-bdi")
         self.assertEqual(bdi.integration.slug, "budget-engine")
         self.assertEqual((bdi.http_method, bdi.path), ("PUT", "/bdi/{bdi_id}"))
@@ -82,6 +82,10 @@ class ConfigureLocalEnvironmentTests(TestCase):
         valued = IntegrationOperation.objects.get(slug="valorizar-insumos-composicao")
         self.assertEqual((valued.http_method, valued.path), ("POST", "/compositions/{composition_code}/inputs"))
         self.assertEqual(valued.integration.slug, "composition-engine")
+        index_values = IntegrationOperation.objects.get(slug="buscar-valores-indices")
+        self.assertEqual(index_values.path, "/indices-reajustamento-valores/")
+        self.assertIn("month__in", index_values.request_schema["query"])
+        self.assertEqual(index_values.request_schema["authentication"]["scopes"], ["indices:read"])
         quotations = IntegrationOperation.objects.get(slug="listar-cotacoes")
         self.assertEqual((quotations.http_method, quotations.path), ("GET", "/quotations"))
         self.assertIn("compare_data_base", quotations.request_schema["query"])
@@ -91,7 +95,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
             set(create_quotation.request_schema["body"]),
             {
                 "supplier_location_id", "material_code", "quoted_at", "valid_until", "unit_price", "unit",
-                "status", "source_document", "notes",
+                "status", "source_document", "notes", "adjustment_index_id",
             },
         )  # fmt: skip
         link = IntegrationOperation.objects.get(slug="vincular-cotacao-orcamento")
@@ -147,8 +151,10 @@ class ConfigureLocalEnvironmentTests(TestCase):
             [
                 "/api/integrations/composition-engine/calcular-composicao/",
                 "/api/integrations/composition-engine/valorizar-insumos-composicao/",
+                "/api/integrations/pricebook-engine/buscar-valores-indices/",
                 "/api/integrations/pricebook-engine/buscar-valores-monetarios/",
                 "/api/integrations/pricebook-engine/listar-estacoes-pluviometricas/",
+                "/api/integrations/pricebook-engine/listar-indices-reajustamento/",
             ],
         )
         stations = IntegrationOperation.objects.get(slug="listar-estacoes-pluviometricas")
@@ -171,10 +177,10 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual(tokens_again, {})
         self.assertIn("mantenha o token atual", output_again)
         self.assertEqual(JwtSigningKey.objects.count(), 1)
-        self.assertEqual(IntegrationOperation.objects.count(), 59)
-        self.assertEqual(TechnicalEndpoint.objects.count(), 59)
+        self.assertEqual(IntegrationOperation.objects.count(), 61)
+        self.assertEqual(TechnicalEndpoint.objects.count(), 61)
         self.assertEqual(ServiceCredential.objects.count(), 3)
-        self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 9)
+        self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 11)
 
 
 class RetiredOperationTests(TestCase):

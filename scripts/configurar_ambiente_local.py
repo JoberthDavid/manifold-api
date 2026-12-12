@@ -5,7 +5,7 @@ pelos motores (por exemplo, depois de apagar o banco local):
     pricebook-engine ──▶ Manifold ──▶ composition-engine   (calcular composição)
     composition-engine ──▶ Manifold ──▶ pricebook-engine   (ler composições e preços)
     budget-engine ──▶ Manifold ──▶ composition-engine      (recalcular o orçamento)
-    budget-engine ──▶ Manifold ──▶ pricebook-engine        (estações do NER, preços SICRO das cotações)
+    budget-engine ──▶ Manifold ──▶ pricebook-engine        (estações do NER, preços SICRO e índices das cotações)
     eng-app ──▶ Manifold ──▶ budget-engine                 (orçamentos, BDI, NER, ocorrências, cotações)
     eng-app ──▶ Manifold ──▶ pricebook-engine              (catálogo SICRO, estações do NER)
 
@@ -56,7 +56,7 @@ SERVICE_FIELDS = ("code", "description", "unit", "quantity")
 BUDGET_COMPOSITION_FIELDS = ("composition_id", "reference_base_date", "factor", "budget_bdi_id")
 QUOTATION_FIELDS = (
     "supplier_location_id", "material_code", "quoted_at", "valid_until", "unit_price", "unit", "status",
-    "source_document", "notes",
+    "source_document", "notes", "adjustment_index_id",
 )  # fmt: skip
 
 
@@ -185,6 +185,29 @@ INTEGRATIONS = [
                 },
             },
             # UFs e datas-base carregadas (filtros da tela de materiais).
+            # Índices de reajustamento do DNIT: o eng-app lista as séries, o
+            # budget-engine reajusta as cotações de materiais (UC8).
+            {
+                "slug": "listar-indices-reajustamento",
+                "name": "Listar índices de reajustamento",
+                "method": "GET",
+                "path": "/indices-reajustamento/",
+                "scopes": ["indices:read"],
+                "schema": {"query": same_names("name", "base_date", "active", "limit", "offset")},
+            },
+            {
+                "slug": "buscar-valores-indices",
+                "name": "Buscar valores de índices de reajustamento",
+                "method": "GET",
+                "path": "/indices-reajustamento-valores/",
+                "scopes": ["indices:read"],
+                "schema": {
+                    "query": same_names(
+                        "index", "name", "base_date", "month", "month__in", "month_after", "month_before",
+                        "limit", "offset",
+                    )  # fmt: skip
+                },
+            },
             {
                 "slug": "listar-arquivos-base",
                 "name": "Listar arquivos-base carregados",
@@ -350,7 +373,8 @@ INTEGRATIONS = [
                 "schema": {
                     "path": same_names("quotation_id"),
                     "body": same_names(
-                        "quoted_at", "valid_until", "unit_price", "unit", "status", "source_document", "notes"
+                        "quoted_at", "valid_until", "unit_price", "unit", "status", "source_document", "notes",
+                        "adjustment_index_id",
                     ),
                 },
             },
@@ -658,7 +682,7 @@ SERVICES = {
     # do budget-engine calcula cada composição por este gateway, e a curva
     # ABC de insumos valoriza os insumos de cada uma. O cálculo do NER lê
     # as estações pluviométricas do pricebook-engine, e as cotações de
-    # materiais, os preços SICRO.
+    # materiais, os preços SICRO e os índices de reajustamento.
     "budget-engine": {
         "name": "Budget Engine",
         "env": "MANIFOLD_API_TOKEN",
@@ -667,6 +691,8 @@ SERVICES = {
             ("composition-engine", "valorizar-insumos-composicao"),
             ("pricebook-engine", "listar-estacoes-pluviometricas"),
             ("pricebook-engine", "buscar-valores-monetarios"),
+            ("pricebook-engine", "listar-indices-reajustamento"),
+            ("pricebook-engine", "buscar-valores-indices"),
         ],
         "audience": "budget-engine",
     },

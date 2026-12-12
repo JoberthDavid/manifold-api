@@ -176,6 +176,38 @@ class IntegrationGatewayTests(LiveServerTestCase):
         )
 
     @patch("apps.integrations.gateway.requests.request")
+    def test_null_is_sent_in_body_but_not_in_query(
+        self,
+        request,
+    ):
+        operation = IntegrationOperation.objects.create(
+            integration=self.integration,
+            name="Update Resource",
+            http_method=HttpMethod.PATCH,
+            path="/resources",
+            request_schema={
+                "query": {"page": "page"},
+                "body": {"link_id": "link_id", "factor": "factor"},
+            },
+        )
+
+        request.return_value = self._response()
+
+        self.gateway.execute(
+            operation=operation,
+            parameters={"page": None, "link_id": None, "factor": "2"},
+        )
+
+        request.assert_called_once_with(
+            method="PATCH",
+            url="https://api.example.com/resources",
+            timeout=10,
+            params={},
+            headers={},
+            json={"link_id": None, "factor": "2"},
+        )
+
+    @patch("apps.integrations.gateway.requests.request")
     def test_request_without_optional_sections(
         self,
         request,

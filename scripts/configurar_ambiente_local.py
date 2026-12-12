@@ -44,6 +44,9 @@ def same_names(*names):
 
 
 # Campos do corpo das operações de projetos e orçamentos (UC-01).
+# Os ids do caminho não podem ter o nome de um campo do corpo: o gateway
+# os tira dos mesmos parâmetros (composition_id é o código SICRO no
+# corpo; a composição do orçamento é budget_composition_id).
 PROJECT_FIELDS = ("code", "description")
 BUDGET_FIELDS = (
     "description", "source_file_uf", "methodology", "type_system", "monetary_base_date", "status", "domains",
@@ -427,17 +430,17 @@ INTEGRATIONS = [
                 "slug": "atualizar-composicao-orcamento",
                 "name": "Atualizar composição do orçamento",
                 "method": "PATCH",
-                "path": "/budget-compositions/{composition_id}",
+                "path": "/budget-compositions/{budget_composition_id}",
                 "scopes": ["budgets:budgets:update"],
-                "schema": {"path": same_names("composition_id"), "body": same_names(*BUDGET_COMPOSITION_FIELDS)},
+                "schema": {"path": same_names("budget_composition_id"), "body": same_names(*BUDGET_COMPOSITION_FIELDS)},
             },
             {
                 "slug": "remover-composicao",
                 "name": "Remover composição do orçamento",
                 "method": "DELETE",
-                "path": "/budget-compositions/{composition_id}",
+                "path": "/budget-compositions/{budget_composition_id}",
                 "scopes": ["budgets:budgets:update"],
-                "schema": {"path": same_names("composition_id")},
+                "schema": {"path": same_names("budget_composition_id")},
             },
             # BDIs do orçamento -----------------------------------------------
             {

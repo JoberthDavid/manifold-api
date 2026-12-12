@@ -180,9 +180,12 @@ class IntegrationGateway:
             parameters=parameters,
         )
 
+        # No corpo, null é um valor (ex.: tirar o BDI de uma composição);
+        # na query e nos cabeçalhos, null continua sendo "não enviar".
         body = self._resolve_mapping(
             mapping=body_mapping,
             parameters=parameters,
+            keep_null=True,
         )
 
         request_kwargs["params"] = query
@@ -198,6 +201,7 @@ class IntegrationGateway:
         *,
         mapping,
         parameters,
+        keep_null=False,
     ):
         if not mapping:
             return {}
@@ -217,7 +221,7 @@ class IntegrationGateway:
 
             value = parameters[parameter_name]
 
-            if value is None:
+            if value is None and not keep_null:
                 continue
 
             resolved[target_name] = value

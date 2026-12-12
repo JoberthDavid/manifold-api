@@ -5,8 +5,9 @@ pelos motores (por exemplo, depois de apagar o banco local):
     pricebook-engine ──▶ Manifold ──▶ composition-engine   (calcular composição)
     composition-engine ──▶ Manifold ──▶ pricebook-engine   (ler composições e preços)
     budget-engine ──▶ Manifold ──▶ composition-engine      (recalcular o orçamento)
+    budget-engine ──▶ Manifold ──▶ pricebook-engine        (estações pluviométricas do NER)
     eng-app ──▶ Manifold ──▶ budget-engine                 (orçamentos, BDI, NER, ocorrências)
-    eng-app ──▶ Manifold ──▶ pricebook-engine              (catálogo SICRO)
+    eng-app ──▶ Manifold ──▶ pricebook-engine              (catálogo SICRO, estações do NER)
 
 Rode na pasta do manifold-api, depois do migrate:
 
@@ -120,6 +121,15 @@ INTEGRATIONS = [
         "timeout": 60,
         "audience": "pricebook-engine",
         "operations": [
+            # Estações da DNIT 182/2018: o eng-app lista, o budget-engine calcula o NER.
+            {
+                "slug": "listar-estacoes-pluviometricas",
+                "name": "Listar estações pluviométricas",
+                "method": "GET",
+                "path": "/estacoes-pluviometricas/",
+                "scopes": ["ner:read"],
+                "schema": {"query": same_names("code", "code__in", "state", "municipality", "search")},
+            },
             {
                 "slug": "buscar-composicoes",
                 "name": "Buscar composições",
@@ -197,15 +207,7 @@ INTEGRATIONS = [
         # finalizado) chegam ao eng-app como vieram, em vez de 502.
         "forward_client_errors": True,
         "operations": [
-            # NER -----------------------------------------------------------
-            {
-                "slug": "listar-estacoes-pluviometricas",
-                "name": "Listar estações pluviométricas",
-                "method": "GET",
-                "path": "/ner/stations",
-                "scopes": ["ner:stations:read"],
-                "schema": {"query": same_names("code", "state", "municipality", "search")},
-            },
+            # NER (as estações ficam no pricebook-engine) ---------------------
             {
                 "slug": "criar-calculo-ner",
                 "name": "Criar cálculo NER",
@@ -494,6 +496,13 @@ INTEGRATIONS = [
     },
 ]
 
+# Operações que saíram de uma integração: ficam desativadas (o endpoint
+# técnico também), para um banco já configurado não continuar a expô-las.
+RETIRED_OPERATIONS = [
+    # As estações do NER passaram do budget-engine para o pricebook-engine.
+    ("budget-engine", "listar-estacoes-pluviometricas"),
+]
+
 # Serviço consumidor -> (variável do .env dele, operações que pode chamar).
 SERVICES = {
     "pricebook-engine": {
@@ -514,11 +523,15 @@ SERVICES = {
         "audience": "composition-engine",
     },
     # O composition-engine só aceita o JWT do Manifold: o calcular-orcamento
-    # do budget-engine calcula cada composição por este gateway.
+    # do budget-engine calcula cada composição por este gateway. O cálculo
+    # do NER lê as estações pluviométricas do pricebook-engine.
     "budget-engine": {
         "name": "Budget Engine",
         "env": "MANIFOLD_API_TOKEN",
-        "calls": [("composition-engine", "calcular-composicao")],
+        "calls": [
+            ("composition-engine", "calcular-composicao"),
+            ("pricebook-engine", "listar-estacoes-pluviometricas"),
+        ],
         "audience": "budget-engine",
     },
 }
@@ -587,6 +600,16 @@ def main():
                 endpoint, _ = technical_endpoints.sync(operation)
                 operations[(spec["slug"], op["slug"])] = endpoint
                 print(f"  [operação] {op['method']} {endpoint.path} -> {op['path']} (scopes {', '.join(op['scopes'])})")
+
+        for integration_slug, operation_slug in RETIRED_OPERATIONS:
+            retired = IntegrationOperation.objects.filter(
+                integration__slug=integration_slug, slug=operation_slug, enabled=True
+            ).first()
+            if retired is not None:
+                retired.enabled = False
+                retired.save(update_fields=["enabled"])
+                technical_endpoints.sync(retired)
+                print(f"  [operação desativada] {integration_slug}/{operation_slug}")
 
         # 4 e 5. Serviços, autorizações e tokens ---------------------------
         for slug, spec in SERVICES.items():

@@ -111,9 +111,18 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual(ServiceTechnicalEndpoint.objects.filter(service=engine).count(), 4)
         budget = Service.objects.get(slug="budget-engine")
         self.assertEqual(
-            list(ServiceTechnicalEndpoint.objects.filter(service=budget).values_list("endpoint__path", flat=True)),
-            ["/api/integrations/composition-engine/calcular-composicao/"],
+            sorted(ServiceTechnicalEndpoint.objects.filter(service=budget).values_list("endpoint__path", flat=True)),
+            [
+                "/api/integrations/composition-engine/calcular-composicao/",
+                "/api/integrations/pricebook-engine/listar-estacoes-pluviometricas/",
+            ],
         )
+        stations = IntegrationOperation.objects.get(slug="listar-estacoes-pluviometricas")
+        self.assertEqual(
+            (stations.integration.slug, stations.path), ("pricebook-engine", "/estacoes-pluviometricas/")
+        )
+        self.assertEqual(stations.request_schema["authentication"]["scopes"], ["ner:read"])
+        self.assertIn("code__in", stations.request_schema["query"])
 
         self.assertEqual(set(tokens), {"pricebook-engine", "composition-engine", "budget-engine"})
         self.assertEqual(ServiceCredentialService.inspect(tokens["budget-engine"]).service, budget)
@@ -131,7 +140,40 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual(IntegrationOperation.objects.count(), 46)
         self.assertEqual(TechnicalEndpoint.objects.count(), 46)
         self.assertEqual(ServiceCredential.objects.count(), 3)
-        self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 6)
+        self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 7)
+
+
+class RetiredOperationTests(TestCase):
+    def test_station_listing_left_the_budget_engine(self):
+        from apps.integrations.models import AuthenticationType, HttpMethod, Integration
+        from apps.integrations.services import technical_endpoints
+
+        budget = Integration.objects.create(
+            slug="budget-engine",
+            name="Budget Engine",
+            base_url="http://127.0.0.1:8002",
+            authentication_type=AuthenticationType.MANIFOLD_JWT,
+        )
+        old = IntegrationOperation.objects.create(
+            integration=budget,
+            slug="listar-estacoes-pluviometricas",
+            name="Listar estações pluviométricas",
+            http_method=HttpMethod.GET,
+            path="/ner/stations",
+            request_schema={},
+        )
+        technical_endpoints.sync(old)
+
+        run()
+
+        old.refresh_from_db()
+        self.assertFalse(old.enabled)
+        self.assertFalse(technical_endpoints.endpoint_for(old).enabled)
+        self.assertTrue(
+            IntegrationOperation.objects.get(
+                integration__slug="pricebook-engine", slug="listar-estacoes-pluviometricas"
+            ).enabled
+        )
 
 
 class RenameOldScraperIntegrationTests(TestCase):

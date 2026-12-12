@@ -41,6 +41,8 @@ A URL `127.0.0.1` é apenas referência do ambiente local. Em outros ambientes, 
 
 ### 3.2 IntegrationOperation existente
 
+> **Atualização:** as estações pluviométricas passaram para o pricebook-engine. A operação agora é `pricebook-engine/listar-estacoes-pluviometricas` (`GET /estacoes-pluviometricas/`, scope `ner:read`), e o budget-engine a chama como serviço para calcular o NER. O script `scripts/configurar_ambiente_local.py` desativa a operação antiga do budget-engine. Os valores abaixo ficam como exemplo do cadastro.
+
 | Campo | Valor observado |
 |---|---|
 | Nome | `Listar estações pluviométricas` |

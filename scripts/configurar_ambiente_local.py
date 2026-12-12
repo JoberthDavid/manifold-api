@@ -254,6 +254,34 @@ INTEGRATIONS = [
                 "scopes": ["budgets:budgets:read"],
                 "schema": {"path": same_names("budget_id"), "query": same_names("a_limit", "b_limit")},
             },
+            # Cronograma físico-financeiro (UC6): valores sobre o preço com BDI.
+            {
+                "slug": "consultar-cronograma",
+                "name": "Consultar cronograma físico-financeiro",
+                "method": "GET",
+                "path": "/budgets/{budget_id}/schedule",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"path": same_names("budget_id")},
+            },
+            {
+                "slug": "atualizar-cronograma",
+                "name": "Atualizar cronograma físico-financeiro",
+                "method": "PUT",
+                "path": "/budgets/{budget_id}/schedule",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {
+                    "path": same_names("budget_id"),
+                    "body": same_names("duration_months", "start_month", "distributions"),
+                },
+            },
+            {
+                "slug": "excluir-cronograma",
+                "name": "Excluir cronograma físico-financeiro",
+                "method": "DELETE",
+                "path": "/budgets/{budget_id}/schedule",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("budget_id")},
+            },
             # BDI -----------------------------------------------------------
             {
                 "slug": "listar-bdis",

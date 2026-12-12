@@ -15,6 +15,11 @@ dependencies = [
     "requests==2.34.2",
     "PyJWT==2.10.1",
     "django-cors-headers==4.9.0",
+    # Produção: servidor, estáticos e Postgres (DATABASE_URL).
+    "gunicorn==23.0.0",
+    "whitenoise==6.9.0",
+    "dj-database-url==2.2.0",
+    "psycopg[binary]==3.2.1",
 ]
 
 [tool.setuptools]

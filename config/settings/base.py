@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 
+import dj_database_url
 from dotenv import load_dotenv
 
 
@@ -16,11 +17,16 @@ SECRET_KEY = os.environ.get(
 
 DEBUG = os.environ.get("DJANGO_DEBUG", "False").lower() == "true"
 
-ALLOWED_HOSTS = [
-    host.strip()
-    for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",")
-    if host.strip()
-]
+def env_list(name: str, default: str = "") -> list[str]:
+    """Variável com valores separados por vírgula."""
+    return [
+        value.strip()
+        for value in os.environ.get(name, default).split(",")
+        if value.strip()
+    ]
+
+
+ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS")
 
 
 INSTALLED_APPS = [
@@ -43,6 +49,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -76,11 +83,14 @@ WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
 
+# Sem DATABASE_URL, SQLite na raiz do projeto (desenvolvimento). Em
+# produção, o Postgres do Railway (DATABASE_URL=${{Postgres.DATABASE_URL}}).
 DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
-    }
+    "default": dj_database_url.config(
+        default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
+        conn_max_age=600,
+        conn_health_checks=True,
+    ),
 }
 
 
@@ -121,6 +131,18 @@ USE_TZ = True
 
 
 STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# Estáticos do admin servidos pelo próprio Django (WhiteNoise), com nomes
+# com hash gerados pelo collectstatic do build.
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+}
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -210,8 +232,12 @@ RAILWAY_ENVIRONMENT_ID = os.environ.get(
     "",
 )
 
+# Serviço do composition-engine cujo token a rotação troca. Não é
+# RAILWAY_SERVICE_ID: o Railway preenche essa variável com o id do próprio
+# manifold-api, e a rotação trocaria a variável e reiniciaria o serviço
+# errado. Projeto e ambiente podem vir dos que o Railway preenche.
 RAILWAY_SERVICE_ID = os.environ.get(
-    "RAILWAY_SERVICE_ID",
+    "COMPOSITION_ENGINE_RAILWAY_SERVICE_ID",
     "",
 )
 
@@ -225,7 +251,25 @@ MANIFOLD_JWKS_URL = os.environ.get(
     "http://127.0.0.1:8000/.well-known/jwks.json",
 )
 
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:4200",
-    "http://127.0.0.1:4200",
-]
+# Origens do eng-app que podem chamar a API pelo navegador.
+CORS_ALLOWED_ORIGINS = env_list(
+    "DJANGO_CORS_ALLOWED_ORIGINS",
+    "http://localhost:4200,http://127.0.0.1:4200",
+)
+
+# Logs no stdout (o Railway guarda o que sai no console). Sem isto, em
+# produção (DEBUG=False) o Django não mostra os erros 500 em lugar nenhum.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "simples": {"format": "%(asctime)s %(levelname)s %(name)s: %(message)s"},
+    },
+    "handlers": {
+        "console": {"class": "logging.StreamHandler", "formatter": "simples"},
+    },
+    "root": {"handlers": ["console"], "level": os.environ.get("LOG_LEVEL", "INFO")},
+    "loggers": {
+        "django": {"handlers": ["console"], "level": "INFO", "propagate": False},
+    },
+}

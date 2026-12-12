@@ -46,6 +46,17 @@ jobs:
             requirements-dev.txt
       - run: pip install -r requirements-dev.txt
       - run: python manage.py check
+      # Settings de produção com valores falsos: falha se faltar algo de
+      # segurança (HTTPS, cookies, HSTS) ou se o settings não carregar.
+      - name: Conferir os settings de produção
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.production
+          DJANGO_ALLOWED_HOSTS: manifold.example.com
+          MANIFOLD_JWT_KEY_ENCRYPTION_KEY: lCyNBgSRmuqtUTHb1Kp2fUz9_ICb6eTGdOE4jnrrqsk=
+          MANIFOLD_CREDENTIAL_ENCRYPTION_KEY: tKx1N7XLeZ6g5fXr5tg8HVo7Kk8Mv-8WtW2X0BBZ1ak=
+        run: |
+          export DJANGO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(50))')"
+          python manage.py check --deploy --fail-level WARNING
       - name: Verificar migrations pendentes
         run: python manage.py makemigrations --check --dry-run
       - run: pytest

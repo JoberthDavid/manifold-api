@@ -31,13 +31,24 @@ atualizar-, excluir-, buscar-, calcular-). Não cobre outras integrações
 (VGEO etc.): cadastre-as pelo admin ou pelos procedimentos em
 docs/integrations.
 
-Ajuste os endereços abaixo se os serviços não rodarem nessas portas.
+Os endereços padrão são os locais. Em produção (ou com outras portas),
+passe os endereços por variáveis de ambiente, sem barra no fim:
+
+    CONFIG_MANIFOLD_URL=https://manifold-api-production.up.railway.app \
+    CONFIG_PRICEBOOK_URL=https://pricebook-engine-production.up.railway.app \
+    CONFIG_COMPOSITION_ENGINE_URL=https://composition-engine-production.up.railway.app \
+    CONFIG_BUDGET_ENGINE_URL=https://budget-engine-production.up.railway.app \
+    python manage.py shell < scripts/configurar_ambiente_local.py
+
+(passo a passo em docs/deploy.md).
 """
 
-MANIFOLD_URL = "http://127.0.0.1:8000"
-PRICEBOOK_URL = "http://127.0.0.1:8003"
-COMPOSITION_ENGINE_URL = "http://127.0.0.1:8001"
-BUDGET_ENGINE_URL = "http://127.0.0.1:8002"
+import os
+
+MANIFOLD_URL = os.environ.get("CONFIG_MANIFOLD_URL", "http://127.0.0.1:8000").rstrip("/")
+PRICEBOOK_URL = os.environ.get("CONFIG_PRICEBOOK_URL", "http://127.0.0.1:8003").rstrip("/")
+COMPOSITION_ENGINE_URL = os.environ.get("CONFIG_COMPOSITION_ENGINE_URL", "http://127.0.0.1:8001").rstrip("/")
+BUDGET_ENGINE_URL = os.environ.get("CONFIG_BUDGET_ENGINE_URL", "http://127.0.0.1:8002").rstrip("/")
 
 def same_names(*names):
     """Mapeamento em que o parâmetro do gateway tem o mesmo nome no serviço."""

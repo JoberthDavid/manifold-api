@@ -1,0 +1,13 @@
+# Instalado pelo Railway (Railpack). Igual às dependências do pyproject.toml
+# (config/tests/test_requirements.py confere).
+Django==5.2.20
+djangorestframework==3.18.3
+python-dotenv==1.2.1
+cryptography==50.0.2
+requests==2.34.2
+PyJWT==2.10.1
+django-cors-headers==4.9.0
+gunicorn==23.0.0
+whitenoise==6.9.0
+dj-database-url==2.2.0
+psycopg[binary]==3.2.1

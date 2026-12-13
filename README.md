@@ -23,7 +23,11 @@ python manage.py migrate
 python manage.py runserver 8000
 ```
 
-Por padrão o `manage.py` usa `config.settings.development`. Em produção, defina `DJANGO_SETTINGS_MODULE=config.settings.production`.
+Por padrão o `manage.py` usa `config.settings.development`; o wsgi/asgi usa `config.settings.production`.
+
+## Produção
+
+Railway (`railway.json`): `collectstatic` no build, migrations no pré-deploy, gunicorn, e o deploy só entra no ar quando `GET /health/` responde. `config.settings.production` exige `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS` e as duas chaves Fernet, e usa o Postgres de `DATABASE_URL`. O passo a passo da estrutura toda (os cinco repositórios, as variáveis de cada serviço, os tokens e o eng-app no Cloudflare Pages) está em [`docs/deploy.md`](docs/deploy.md).
 
 ## Configurar no admin
 

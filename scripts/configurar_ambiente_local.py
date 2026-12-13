@@ -475,6 +475,18 @@ INTEGRATIONS = [
                 "scopes": ["budgets:budgets:update"],
                 "schema": {"path": same_names("budget_id", "link_id")},
             },
+            {
+                # Frete da cotação até a obra (UC-8b): destino e km por via.
+                "slug": "atualizar-frete-cotacao-orcamento",
+                "name": "Atualizar frete da cotação no orçamento",
+                "method": "PATCH",
+                "path": "/budgets/{budget_id}/quotations/{link_id}",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {
+                    "path": same_names("budget_id", "link_id"),
+                    "body": same_names("destination", "km"),
+                },
+            },
             # BDI -----------------------------------------------------------
             {
                 "slug": "listar-bdis",
@@ -747,7 +759,8 @@ SERVICES = {
     # do budget-engine calcula cada composição por este gateway, e a curva
     # ABC de insumos valoriza os insumos de cada uma. O cálculo do NER lê
     # as estações pluviométricas do pricebook-engine, e as cotações de
-    # materiais, os preços SICRO e os índices de reajustamento.
+    # materiais, os preços SICRO, os índices de reajustamento e as massas e
+    # transportes dos materiais (frete até a obra).
     "budget-engine": {
         "name": "Budget Engine",
         "env": "MANIFOLD_API_TOKEN",
@@ -759,6 +772,8 @@ SERVICES = {
             ("pricebook-engine", "buscar-valores-monetarios"),
             ("pricebook-engine", "listar-indices-reajustamento"),
             ("pricebook-engine", "buscar-valores-indices"),
+            # Frete da cotação posta na obra (UC-8b).
+            ("pricebook-engine", "buscar-massas-unitarias"),
         ],
         "audience": "budget-engine",
     },

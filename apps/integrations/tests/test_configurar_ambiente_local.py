@@ -208,7 +208,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual(IntegrationOperation.objects.count(), 68)
         self.assertEqual(TechnicalEndpoint.objects.count(), 68)
         self.assertEqual(ServiceCredential.objects.count(), 3)
-        self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 12)
+        self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 13)
 
 
 class RetiredOperationTests(TestCase):

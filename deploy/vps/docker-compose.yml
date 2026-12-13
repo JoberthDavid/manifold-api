@@ -122,6 +122,9 @@ services:
   pricebook-worker:
     <<: *common
     image: eng-pricebook-engine
+    # Mesma imagem do pricebook-engine, construída por ele: não tentar
+    # baixar do Docker Hub (dava "pull access denied", sem efeito).
+    pull_policy: never
     environment: *pricebook-env
     command: ["python", "manage.py", "run_worker"]
     # Num `up` com imagem nova, o worker recebe SIGTERM e termina o

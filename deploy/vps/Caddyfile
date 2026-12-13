@@ -1,0 +1,42 @@
+# Um subdomínio por serviço; o Caddy pede e renova os certificados
+# (Let's Encrypt) sozinho e repassa X-Forwarded-Proto, que os settings de
+# produção usam para saber que a conexão é HTTPS.
+{
+	email {$ACME_EMAIL}
+}
+
+(comum) {
+	encode zstd gzip
+	header -Server
+}
+
+# eng-app: os arquivos do build em /srv; rotas do Angular caem no index.html.
+app.{$DOMAIN} {
+	import comum
+	root * /srv
+	# Arquivos do build com hash no nome (main-2ZQ3JY4P.js): nunca mudam.
+	@hashed path_regexp -[0-9A-Za-z]{8,}\.(js|css)$
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+	try_files {path} /index.html
+	file_server
+}
+
+manifold.{$DOMAIN} {
+	import comum
+	reverse_proxy manifold-api:8000
+}
+
+pricebook.{$DOMAIN} {
+	import comum
+	reverse_proxy pricebook-engine:8000
+}
+
+composition.{$DOMAIN} {
+	import comum
+	reverse_proxy composition-engine:8000
+}
+
+budget.{$DOMAIN} {
+	import comum
+	reverse_proxy budget-engine:8000
+}

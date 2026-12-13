@@ -13,6 +13,8 @@ navegador ──▶ eng-app (Cloudflare Pages)
         pricebook-engine (web) ── pricebook-engine (worker) ── S3
 ```
 
+Para rodar tudo numa VPS só (docker compose), veja [`deploy-vps.md`](deploy-vps.md).
+
 O manifold-api é o gateway: o eng-app só fala com ele, e os motores falam entre si através dele, com JWT assinado pelo manifold. Todos se chamam pelos **domínios públicos** (`https://...up.railway.app`).
 
 ## 1. Serviços no Railway

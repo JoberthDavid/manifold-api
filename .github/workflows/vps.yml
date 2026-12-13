@@ -1,0 +1,91 @@
+name: VPS (docker compose)
+
+# Sobe a estrutura completa do deploy/vps com os cinco repositórios, como
+# numa VPS, e confere cada serviço pelo Caddy. Com DOMAIN=eng.localhost o
+# Caddy usa certificados próprios (sem Let's Encrypt).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "deploy/vps/**"
+      - ".github/workflows/vps.yml"
+  workflow_dispatch:
+
+jobs:
+  stack:
+    name: Subir e conferir
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: repos/manifold-api/deploy/vps
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: repos/manifold-api
+      - uses: actions/checkout@v7
+        with:
+          repository: JoberthDavid/pricebook-engine
+          path: repos/pricebook-engine
+      - uses: actions/checkout@v7
+        with:
+          repository: JoberthDavid/composition-engine
+          path: repos/composition-engine
+      - uses: actions/checkout@v7
+        with:
+          repository: JoberthDavid/budget-engine
+          path: repos/budget-engine
+      - uses: actions/checkout@v7
+        with:
+          repository: JoberthDavid/eng-app
+          path: repos/eng-app
+
+      - name: .env de teste
+        run: |
+          secret() { python3 -c "import secrets; print(secrets.token_urlsafe(50))"; }
+          fernet() { python3 -c "import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())"; }
+          cp .env.example .env
+          sed -i "s|^DOMAIN=.*|DOMAIN=eng.localhost|" .env
+          sed -i "s|^ACME_EMAIL=.*|ACME_EMAIL=ci@example.com|" .env
+          sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_hex(16))')|" .env
+          for name in MANIFOLD_SECRET_KEY PRICEBOOK_SECRET_KEY BUDGET_SECRET_KEY; do
+            sed -i "s|^$name=.*|$name=$(secret)|" .env
+          done
+          for name in MANIFOLD_JWT_KEY_ENCRYPTION_KEY MANIFOLD_CREDENTIAL_ENCRYPTION_KEY; do
+            sed -i "s|^$name=.*|$name=$(fernet)|" .env
+          done
+          sed -i "s|^AWS_ACCESS_KEY_ID=.*|AWS_ACCESS_KEY_ID=ci|; s|^AWS_SECRET_ACCESS_KEY=.*|AWS_SECRET_ACCESS_KEY=ci|" .env
+          sed -i "s|^AWS_STORAGE_BUCKET_NAME=.*|AWS_STORAGE_BUCKET_NAME=ci|; s|^AWS_S3_REGION_NAME=.*|AWS_S3_REGION_NAME=us-east-1|" .env
+
+      - run: docker compose config --quiet
+      - run: docker compose build
+      - run: docker compose up -d --wait --wait-timeout 600
+
+      - name: Conferir pelo Caddy (HTTPS)
+        run: |
+          get() {
+            host="$1.eng.localhost"
+            curl -fsSk --retry 10 --retry-delay 3 --retry-all-errors \
+              --resolve "$host:443:127.0.0.1" "https://$host$2"
+          }
+          get manifold /health/ | grep -q '"ok"'
+          get pricebook /health/ | grep -q '"ok"'
+          get composition /health | grep -q '"ok"'
+          get budget /health | grep -q '"ok"'
+          get manifold /.well-known/jwks.json | grep -q keys
+          get manifold /static/admin/css/base.css > /dev/null
+          get pricebook /static/admin/css/base.css > /dev/null
+          get budget /static/admin/css/base.css > /dev/null
+          get app / | grep -qi '<app-root'
+          get app /rota/do/angular | grep -qi '<app-root'
+          docker compose ps
+          docker compose ps --status running --services | sort | tr '\n' ' ' | tee running.txt
+          grep -q pricebook-worker running.txt
+
+      - name: Logs
+        if: failure()
+        run: docker compose logs --tail 200
+
+      - name: Derrubar
+        if: always()
+        run: docker compose down -v

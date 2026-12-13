@@ -1,0 +1,119 @@
+# Deploy numa VPS (docker compose)
+
+A estrutura completa numa máquina só: os quatro backends, o worker do pricebook, um Postgres com três bancos e o Caddy, que serve o eng-app e faz o HTTPS. Os arquivos ficam em `deploy/vps/`. O deploy no Railway e no Cloudflare ([`deploy.md`](deploy.md)) continua valendo: os arquivos da VPS ficam em pastas que eles não leem (`docker/` em cada repositório, `deploy/vps/` aqui).
+
+```
+                      ┌──────────── VPS ─────────────────────────────┐
+navegador ── https ──▶│ Caddy ─┬─ app.        → eng-app (arquivos)   │
+                      │        ├─ manifold.   → manifold-api         │
+                      │        ├─ pricebook.  → pricebook-engine ─┐  │
+                      │        ├─ composition.→ composition-engine│  │
+                      │        └─ budget.     → budget-engine     │  │
+                      │                 pricebook-worker ◀────────┘  │
+                      │                 Postgres (manifold, pricebook, budget)
+                      └──────────────────────────────────────────────┘
+                                         arquivos do SICRO → S3
+```
+
+## 1. Máquina
+
+- **Plano:** 2 vCPU e 8 GB de RAM (na Hostinger, o KVM 2), no data center de **São Paulo**. Com 4 GB também funciona, mas o worker lendo o analítico em PDF é o pico de memória e pode apertar.
+- **Sistema:** Ubuntu 24.04. A imagem "Ubuntu com Docker" da Hostinger já traz o Docker; se não usar essa, instale o Docker com `curl -fsSL https://get.docker.com | sh`.
+- **Firewall:** libere só as portas 22, 80 e 443, pelo painel da Hostinger ou com `ufw`:
+  ```bash
+  ufw allow OpenSSH && ufw allow 80 && ufw allow 443 && ufw enable
+  ```
+
+## 2. DNS
+
+No seu domínio, crie cinco registros **A** apontando para o IP da VPS: `app`, `manifold`, `pricebook`, `composition` e `budget`. Também pode ser um único registro curinga `*`. O Caddy só consegue o certificado depois que o DNS responde com o IP da VPS.
+
+## 3. Repositórios
+
+```bash
+mkdir -p /opt/eng && cd /opt/eng
+for repo in manifold-api pricebook-engine composition-engine budget-engine eng-app; do
+  git clone https://github.com/JoberthDavid/$repo.git
+done
+```
+
+## 4. Variáveis
+
+```bash
+cd /opt/eng/manifold-api/deploy/vps
+cp .env.example .env
+nano .env
+```
+
+Preencha conforme os comentários do arquivo: domínio, e-mail, senha do Postgres, os três `SECRET_KEY`, as duas chaves Fernet do manifold e o S3. Os tokens ficam como `pendente` até o passo 6. **Guarde o `.env` num cofre de senhas**, principalmente as chaves Fernet.
+
+## 5. Subir
+
+```bash
+docker compose up -d --build
+docker compose ps
+```
+
+- O primeiro build leva alguns minutos, por causa das imagens do Python e do build do Angular.
+- As migrations rodam no start de cada serviço.
+- Quando todos estiverem `healthy`, abra `https://manifold.<domínio>/health/` e confira se responde `{"status": "ok"}`.
+
+Depois, crie os superusuários (login por e-mail):
+
+```bash
+docker compose exec manifold-api python manage.py createsuperuser
+docker compose exec pricebook-engine python manage.py createsuperuser
+docker compose exec budget-engine python manage.py createsuperuser
+```
+
+## 6. Integrações e tokens
+
+```bash
+D=<domínio>
+docker compose exec \
+  -e CONFIG_MANIFOLD_URL=https://manifold.$D \
+  -e CONFIG_PRICEBOOK_URL=https://pricebook.$D \
+  -e CONFIG_COMPOSITION_ENGINE_URL=https://composition.$D \
+  -e CONFIG_BUDGET_ENGINE_URL=https://budget.$D \
+  manifold-api sh -c "python manage.py shell < scripts/configurar_ambiente_local.py"
+```
+
+- No fim, o script mostra um token por serviço, **uma única vez**.
+- Coloque cada um no `.env`: `PRICEBOOK_MANIFOLD_TOKEN`, `COMPOSITION_MANIFOLD_TOKEN` e `BUDGET_MANIFOLD_TOKEN`.
+- Depois rode `docker compose up -d`. Ele recria só os serviços cujas variáveis mudaram.
+
+## 7. Dados
+
+Os bancos começam vazios. No admin do pricebook (`https://pricebook.<domínio>/admin/`), envie os arquivos em Arquivos › Enviar arquivos. O worker processa um por vez; o analítico em PDF leva uns 6 minutos. Para acompanhar:
+
+```bash
+docker compose logs -f pricebook-worker
+docker stats
+```
+
+## Dia a dia
+
+| Tarefa | Comando (em `deploy/vps`) |
+|---|---|
+| Atualizar tudo (git pull nos cinco repositórios e rebuild) | `./atualizar.sh` |
+| Ver logs | `docker compose logs -f <serviço>` |
+| Reiniciar um serviço | `docker compose restart <serviço>` |
+| Abrir um shell do Django | `docker compose exec manifold-api python manage.py shell` |
+| Backup dos bancos | `./backup.sh` |
+| Restaurar um backup (num Postgres novo: `docker compose down`, apague o volume `eng_postgres-data`, suba só o `postgres`) | `gunzip -c backups/<arquivo>.sql.gz \| docker compose exec -T postgres psql -U eng -d postgres` |
+
+Backup automático todo dia às 3h (`crontab -e`):
+
+```
+0 3 * * * /opt/eng/manifold-api/deploy/vps/backup.sh >> /var/log/eng-backup.log 2>&1
+```
+
+O `backup.sh` guarda 14 dias na própria VPS. Copie os backups para fora dela de vez em quando, ou ligue o backup semanal da Hostinger. Os arquivos do SICRO já ficam no S3.
+
+## Observações
+
+- **Sem deploy automático:** um push no GitHub não atualiza a VPS; rode `./atualizar.sh`. O worker termina o arquivo em processamento antes de ser trocado (até 15 minutos).
+- **Comunicação interna:** os serviços se chamam pelos endereços públicos, e o Caddy responde por esses nomes dentro da rede do Docker. Assim, as chamadas não saem da VPS.
+- **Portas:** só o Caddy fica exposto (80 e 443). O Postgres e os serviços não têm porta aberta para fora.
+- **Teste:** o workflow `VPS (docker compose)` deste repositório sobe essa mesma estrutura no GitHub Actions a cada mudança em `deploy/vps/`, com `DOMAIN=eng.localhost`, e confere cada serviço pelo Caddy.
+- **VPS e Railway juntos:** não há conflito, porque cada um tem os próprios bancos. Mas um token gerado num manifold não vale no outro.

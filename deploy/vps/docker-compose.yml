@@ -1,0 +1,195 @@
+# A estrutura completa numa VPS: os cinco serviços, o worker do pricebook,
+# o Postgres e o Caddy (HTTPS automático e o eng-app). Passo a passo:
+# docs/deploy-vps.md.
+#
+# Os cinco repositórios ficam lado a lado (REPOS_DIR, padrão: três pastas
+# acima deste arquivo):
+#
+#   /opt/eng/manifold-api   (este arquivo em deploy/vps)
+#   /opt/eng/pricebook-engine
+#   /opt/eng/composition-engine
+#   /opt/eng/budget-engine
+#   /opt/eng/eng-app
+#
+# Uso, nesta pasta: docker compose up -d --build
+
+name: eng
+
+x-common: &common
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+
+x-python-health: &python-health
+  interval: 30s
+  timeout: 10s
+  retries: 5
+  start_period: 60s
+
+x-pricebook-env: &pricebook-env
+  DEBUG: "False"
+  SECRET_KEY: ${PRICEBOOK_SECRET_KEY:?defina PRICEBOOK_SECRET_KEY no .env}
+  ALLOWED_HOSTS: pricebook.${DOMAIN},localhost
+  DATABASE_URL: postgres://eng:${POSTGRES_PASSWORD}@postgres:5432/pricebook
+  AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:?defina AWS_ACCESS_KEY_ID no .env}
+  AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:?defina AWS_SECRET_ACCESS_KEY no .env}
+  AWS_STORAGE_BUCKET_NAME: ${AWS_STORAGE_BUCKET_NAME:?defina AWS_STORAGE_BUCKET_NAME no .env}
+  AWS_S3_REGION_NAME: ${AWS_S3_REGION_NAME:?defina AWS_S3_REGION_NAME no .env}
+  MANIFOLD_API_BASE_URL: https://manifold.${DOMAIN}
+  MANIFOLD_JWKS_URL: https://manifold.${DOMAIN}/.well-known/jwks.json
+  MANIFOLD_SERVICE_TOKEN: ${PRICEBOOK_MANIFOLD_TOKEN:-pendente}
+  WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
+
+services:
+  postgres:
+    <<: *common
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: eng
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      # Cria os bancos manifold, pricebook e budget no primeiro start.
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eng"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  manifold-api:
+    <<: *common
+    build:
+      context: ${REPOS_DIR:-../../..}/manifold-api
+      dockerfile: docker/Dockerfile
+    environment:
+      DJANGO_SECRET_KEY: ${MANIFOLD_SECRET_KEY:?defina MANIFOLD_SECRET_KEY no .env}
+      DJANGO_ALLOWED_HOSTS: manifold.${DOMAIN},localhost
+      DJANGO_CORS_ALLOWED_ORIGINS: https://app.${DOMAIN}
+      DATABASE_URL: postgres://eng:${POSTGRES_PASSWORD}@postgres:5432/manifold
+      MANIFOLD_JWT_KEY_ENCRYPTION_KEY: ${MANIFOLD_JWT_KEY_ENCRYPTION_KEY:?defina MANIFOLD_JWT_KEY_ENCRYPTION_KEY no .env}
+      MANIFOLD_CREDENTIAL_ENCRYPTION_KEY: ${MANIFOLD_CREDENTIAL_ENCRYPTION_KEY:?defina MANIFOLD_CREDENTIAL_ENCRYPTION_KEY no .env}
+      MANIFOLD_JWKS_URL: https://manifold.${DOMAIN}/.well-known/jwks.json
+      EMAIL_HOST: ${EMAIL_HOST:-}
+      EMAIL_PORT: ${EMAIL_PORT:-587}
+      EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+      EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-Manifold <noreply@example.com>}
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
+    command: >-
+      sh -c "python manage.py migrate --noinput
+      && exec gunicorn config.wsgi --bind 0.0.0.0:8000 --timeout 120 --access-logfile -"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      <<: *python-health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/', timeout=5)"]
+
+  composition-engine:
+    <<: *common
+    build:
+      context: ${REPOS_DIR:-../../..}/composition-engine
+    environment:
+      PORT: "8000"
+      MANIFOLD_API_BASE_URL: https://manifold.${DOMAIN}
+      MANIFOLD_JWKS_URL: https://manifold.${DOMAIN}/.well-known/jwks.json
+      MANIFOLD_API_TOKEN: ${COMPOSITION_MANIFOLD_TOKEN:-pendente}
+    healthcheck:
+      <<: *python-health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
+
+  pricebook-engine:
+    <<: *common
+    image: eng-pricebook-engine
+    build:
+      context: ${REPOS_DIR:-../../..}/pricebook-engine
+      dockerfile: docker/Dockerfile
+    environment: *pricebook-env
+    command: >-
+      sh -c "python manage.py migrate --noinput
+      && exec gunicorn config.wsgi --bind 0.0.0.0:8000 --timeout 120 --access-logfile -"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      <<: *python-health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/', timeout=5)"]
+
+  pricebook-worker:
+    <<: *common
+    image: eng-pricebook-engine
+    environment: *pricebook-env
+    command: ["python", "manage.py", "run_worker"]
+    # Num `up` com imagem nova, o worker recebe SIGTERM e termina o
+    # arquivo atual antes de sair (o analítico em PDF leva uns 6 min).
+    stop_grace_period: 15m
+    depends_on:
+      # As migrations rodam no start do pricebook-engine.
+      pricebook-engine:
+        condition: service_healthy
+
+  budget-engine:
+    <<: *common
+    build:
+      context: ${REPOS_DIR:-../../..}/budget-engine
+      dockerfile: docker/Dockerfile
+    environment:
+      DJANGO_SECRET_KEY: ${BUDGET_SECRET_KEY:?defina BUDGET_SECRET_KEY no .env}
+      DJANGO_ALLOWED_HOSTS: budget.${DOMAIN},localhost
+      DATABASE_URL: postgres://eng:${POSTGRES_PASSWORD}@postgres:5432/budget
+      MANIFOLD_API_BASE_URL: https://manifold.${DOMAIN}
+      MANIFOLD_JWKS_URL: https://manifold.${DOMAIN}/.well-known/jwks.json
+      MANIFOLD_API_TOKEN: ${BUDGET_MANIFOLD_TOKEN:-pendente}
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
+    command: >-
+      sh -c "python manage.py migrate --noinput
+      && exec gunicorn config.wsgi --bind 0.0.0.0:8000 --timeout 120 --access-logfile -"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      <<: *python-health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
+
+  caddy:
+    <<: *common
+    build:
+      context: ${REPOS_DIR:-../../..}/eng-app
+      dockerfile: docker/Dockerfile
+      args:
+        MANIFOLD_API_URL: https://manifold.${DOMAIN}
+    environment:
+      DOMAIN: ${DOMAIN:?defina DOMAIN no .env}
+      ACME_EMAIL: ${ACME_EMAIL:?defina ACME_EMAIL no .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      default:
+        # Os serviços se chamam pelos endereços públicos (https://manifold.…);
+        # com estes nomes, a chamada fica dentro da VPS e vai direto ao Caddy.
+        aliases:
+          - app.${DOMAIN}
+          - manifold.${DOMAIN}
+          - pricebook.${DOMAIN}
+          - composition.${DOMAIN}
+          - budget.${DOMAIN}
+    depends_on:
+      - manifold-api
+      - pricebook-engine
+      - composition-engine
+      - budget-engine
+
+volumes:
+  postgres-data:
+  caddy-data:
+  caddy-config:

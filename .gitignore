@@ -38,3 +38,5 @@ htmlcov/
 .mypy_cache/
 .ruff_cache/
 comandos.txt
+# Backups da VPS (deploy/vps/backup.sh)
+deploy/vps/backups/

@@ -114,6 +114,7 @@ O `backup.sh` guarda 14 dias na própria VPS. Copie os backups para fora dela de
 
 - **Sem deploy automático:** um push no GitHub não atualiza a VPS; rode `./atualizar.sh`. O worker termina o arquivo em processamento antes de ser trocado (até 15 minutos).
 - **Comunicação interna:** os serviços se chamam pelos endereços públicos, e o Caddy responde por esses nomes dentro da rede do Docker. Assim, as chamadas não saem da VPS.
+- **Threads do gunicorn:** os serviços Django sobem com `--threads 8`. Uma chamada pelo gateway passa pelo manifold várias vezes ao mesmo tempo (budget → composition → pricebook, e cada um busca o JWKS nele); com workers sem threads, o manifold ficava sem quem atendesse no meio da cadeia.
 - **Portas:** só o Caddy fica exposto (80 e 443). O Postgres e os serviços não têm porta aberta para fora.
 - **Teste:** o workflow `VPS (docker compose)` deste repositório sobe essa mesma estrutura no GitHub Actions a cada mudança em `deploy/vps/`, com `DOMAIN=eng.localhost`, e confere cada serviço pelo Caddy.
 - **VPS e Railway juntos:** não há conflito, porque cada um tem os próprios bancos. Mas um token gerado num manifold não vale no outro.

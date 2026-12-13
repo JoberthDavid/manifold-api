@@ -29,6 +29,12 @@ x-python-health: &python-health
   retries: 5
   start_period: 60s
 
+# gunicorn com --threads 8: uma chamada pelo gateway atravessa o manifold
+# várias vezes ao mesmo tempo (eng-app → manifold → budget → manifold →
+# composition → manifold → pricebook, e cada serviço ainda busca o JWKS no
+# manifold). Com workers síncronos de um request cada, o manifold ficava
+# sem worker livre no meio da cadeia e a chamada terminava em 503/502/500.
+
 x-pricebook-env: &pricebook-env
   DEBUG: "False"
   SECRET_KEY: ${PRICEBOOK_SECRET_KEY:?defina PRICEBOOK_SECRET_KEY no .env}
@@ -81,7 +87,7 @@ services:
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
     command: >-
       sh -c "python manage.py migrate --noinput
-      && exec gunicorn config.wsgi --bind 0.0.0.0:8000 --timeout 120 --access-logfile -"
+      && exec gunicorn config.wsgi --bind 0.0.0.0:8000 --threads 8 --timeout 120 --access-logfile -"
     depends_on:
       postgres:
         condition: service_healthy
@@ -111,7 +117,7 @@ services:
     environment: *pricebook-env
     command: >-
       sh -c "python manage.py migrate --noinput
-      && exec gunicorn config.wsgi --bind 0.0.0.0:8000 --timeout 120 --access-logfile -"
+      && exec gunicorn config.wsgi --bind 0.0.0.0:8000 --threads 8 --timeout 120 --access-logfile -"
     depends_on:
       postgres:
         condition: service_healthy
@@ -150,7 +156,7 @@ services:
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
     command: >-
       sh -c "python manage.py migrate --noinput
-      && exec gunicorn config.wsgi --bind 0.0.0.0:8000 --timeout 120 --access-logfile -"
+      && exec gunicorn config.wsgi --bind 0.0.0.0:8000 --threads 8 --timeout 120 --access-logfile -"
     depends_on:
       postgres:
         condition: service_healthy

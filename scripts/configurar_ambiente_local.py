@@ -215,6 +215,37 @@ INTEGRATIONS = [
                 "scopes": ["sicro:read"],
                 "schema": {"query": same_names("code__in", "data_base")},
             },
+            # Materiais asfálticos (UC11): preços da ANP pela descrição do
+            # SICRO (R$/t) e ICMS por UF; o budget-engine calcula o preço
+            # posto na obra de cada origem.
+            {
+                "slug": "buscar-materiais-asfalticos-sicro",
+                "name": "Buscar materiais asfálticos do SICRO",
+                "method": "GET",
+                "path": "/precos-asfalticos-sicro-materiais/",
+                "scopes": ["anp:read"],
+                "schema": {"query": same_names("sicro_code", "product", "limit", "offset")},
+            },
+            {
+                "slug": "buscar-precos-asfalticos-sicro",
+                "name": "Buscar preços asfálticos da ANP (SICRO)",
+                "method": "GET",
+                "path": "/precos-asfalticos-sicro/",
+                "scopes": ["anp:read"],
+                "schema": {
+                    "query": same_names(
+                        "sicro_code", "scope", "locality", "month", "month_after", "month_before", "limit", "offset"
+                    )
+                },
+            },
+            {
+                "slug": "buscar-aliquotas-icms",
+                "name": "Buscar alíquotas de ICMS por UF",
+                "method": "GET",
+                "path": "/aliquotas-icms/",
+                "scopes": ["anp:read"],
+                "schema": {"query": same_names("uf", "uf__in")},
+            },
             # UFs e datas-base carregadas (filtros da tela de materiais).
             # Índices de reajustamento do DNIT: o eng-app lista as séries, o
             # budget-engine reajusta as cotações de materiais (UC8).
@@ -391,6 +422,35 @@ INTEGRATIONS = [
                 "path": "/budgets/{budget_id}/transports/services",
                 "scopes": ["budgets:budgets:update"],
                 "schema": {"path": same_names("budget_id")},
+            },
+            # Materiais asfálticos do orçamento (UC11): preço posto na obra
+            # por origem, BDI e série do reajuste, km de cada origem.
+            {
+                "slug": "consultar-materiais-asfalticos",
+                "name": "Consultar materiais asfálticos do orçamento",
+                "method": "GET",
+                "path": "/budgets/{budget_id}/asphalt-materials",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"path": same_names("budget_id")},
+            },
+            {
+                "slug": "atualizar-materiais-asfalticos",
+                "name": "Atualizar materiais asfálticos do orçamento",
+                "method": "PATCH",
+                "path": "/budgets/{budget_id}/asphalt-materials",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {
+                    "path": same_names("budget_id"),
+                    "body": same_names("budget_bdi_id", "adjustment_index_id", "destination"),
+                },
+            },
+            {
+                "slug": "gravar-rotas-materiais-asfalticos",
+                "name": "Gravar distâncias das origens de materiais asfálticos",
+                "method": "PUT",
+                "path": "/budgets/{budget_id}/asphalt-materials/routes",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("budget_id"), "body": same_names("routes")},
             },
             {
                 "slug": "excluir-cronograma",
@@ -776,6 +836,10 @@ SERVICES = {
             ("pricebook-engine", "buscar-valores-indices"),
             # Frete da cotação posta na obra (UC-8b).
             ("pricebook-engine", "buscar-massas-unitarias"),
+            # Materiais asfálticos (UC-11).
+            ("pricebook-engine", "buscar-materiais-asfalticos-sicro"),
+            ("pricebook-engine", "buscar-precos-asfalticos-sicro"),
+            ("pricebook-engine", "buscar-aliquotas-icms"),
         ],
         "audience": "budget-engine",
     },

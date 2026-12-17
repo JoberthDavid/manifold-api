@@ -383,8 +383,10 @@ INTEGRATIONS = [
                 "schema": {"path": same_names("budget_id"), "body": same_names("routes")},
             },
             {
+                # Importa as composições de transporte nos serviços da
+                # composição principal (o slug ficou do comportamento antigo).
                 "slug": "gerar-servicos-transporte",
-                "name": "Gerar serviços de transporte",
+                "name": "Importar transportes nos serviços",
                 "method": "POST",
                 "path": "/budgets/{budget_id}/transports/services",
                 "scopes": ["budgets:budgets:update"],

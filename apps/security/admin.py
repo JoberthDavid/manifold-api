@@ -676,3 +676,73 @@ class ServiceTechnicalEndpointAdmin(admin.ModelAdmin):
             },
         ),
     )
+
+# ---------------------------------------------------------------------
+# Grupos de usuários: as operações do gateway liberadas para cada grupo.
+# ---------------------------------------------------------------------
+
+from django.contrib.admin.widgets import FilteredSelectMultiple  # noqa: E402
+from django.contrib.auth.admin import GroupAdmin as DjangoGroupAdmin  # noqa: E402
+from django.contrib.auth.models import Group  # noqa: E402
+
+from .models import GroupTechnicalEndpoint  # noqa: E402
+from .services.user_access import operation_key  # noqa: E402
+
+
+class OperationChoiceField(forms.ModelMultipleChoiceField):
+    def label_from_instance(self, endpoint):
+        return f"{operation_key(endpoint)} ({endpoint.http_method})"
+
+
+class GroupOperationsForm(forms.ModelForm):
+    operations = OperationChoiceField(
+        label="Operações do gateway",
+        queryset=TechnicalEndpoint.objects.filter(path__startswith="/api/integrations/").order_by("path"),
+        required=False,
+        widget=FilteredSelectMultiple("operações", is_stacked=False),
+        help_text=(
+            "O que os usuários do grupo podem chamar pelo manifold. Superusuário pode tudo. "
+            "A sincronização das integrações acrescenta aqui as operações novas dos grupos "
+            "Orçamentista, Revisor e Cotador."
+        ),
+    )
+
+    class Meta:
+        model = Group
+        fields = ("name", "operations")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk:
+            self.fields["operations"].initial = TechnicalEndpoint.objects.filter(
+                authorized_groups__group=self.instance
+            )
+
+
+admin.site.unregister(Group)
+
+
+@admin.register(Group)
+class GroupAdmin(DjangoGroupAdmin):
+    form = GroupOperationsForm
+    fields = ("name", "operations")
+    list_display = ("name", "operation_count", "user_count")
+
+    @admin.display(description="Operações")
+    def operation_count(self, group):
+        return group.technical_endpoints.count()
+
+    @admin.display(description="Usuários")
+    def user_count(self, group):
+        return group.user_set.count()
+
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        group = form.instance
+        chosen = set(form.cleaned_data.get("operations") or [])
+        current = {link.endpoint: link for link in GroupTechnicalEndpoint.objects.filter(group=group)}
+        for endpoint, link in current.items():
+            if endpoint not in chosen:
+                link.delete()
+        for endpoint in chosen - set(current):
+            GroupTechnicalEndpoint.objects.create(group=group, endpoint=endpoint)

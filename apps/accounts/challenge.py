@@ -212,6 +212,9 @@ class AuthenticationChallengeService:
             AuthenticationChallenge.objects
             .filter(
                 user=user,
+                # Convite e redefinição de senha têm vida própria
+                # (apps/accounts/account_links.py).
+                challenge_type=AuthenticationChallenge.ChallengeType.EMAIL_OTP,
                 revoked_at__isnull=True,
                 verified_at__isnull=True,
             )

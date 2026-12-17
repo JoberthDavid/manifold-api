@@ -10,7 +10,9 @@ scripts/configurar_ambiente_local.py. Pode rodar quantas vezes quiser:
 3. o endpoint técnico de cada operação;
 4. os serviços consumidores e o que cada um pode chamar;
 5. um token para cada serviço, só se ele ainda não tiver um ativo. O
-   token é devolvido uma vez e nunca gravado em texto.
+   token é devolvido uma vez e nunca gravado em texto;
+6. os grupos de usuários (Orçamentista, Revisor, Cotador) e as operações
+   de cada um.
 """
 
 from __future__ import annotations
@@ -84,7 +86,7 @@ def same_names(*names):
 # Os ids do caminho não podem ter o nome de um campo do corpo: o gateway
 # os tira dos mesmos parâmetros (composition_id é o código SICRO no
 # corpo; a composição do orçamento é budget_composition_id).
-PROJECT_FIELDS = ("code", "description")
+PROJECT_FIELDS = ("code", "description", "team_id")
 BUDGET_FIELDS = (
     "description", "source_file_uf", "methodology", "type_system", "monetary_base_date", "status", "domains",
 )  # fmt: skip
@@ -429,6 +431,38 @@ INTEGRATIONS = [
                 "path": "/budgets/{budget_id}/transports",
                 "scopes": ["budgets:budgets:read"],
                 "schema": {"path": same_names("budget_id"), "query": same_names("refresh")},
+            },
+            # Comentários do revisor por orçamento: o orçamentista aceita ou
+            # recusa.
+            {
+                "slug": "listar-comentarios-orcamento",
+                "name": "Listar comentários do orçamento",
+                "method": "GET",
+                "path": "/budgets/{budget_id}/comments",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"path": same_names("budget_id"), "query": same_names("status")},
+            },
+            {
+                "slug": "criar-comentario-orcamento",
+                "name": "Comentar o orçamento",
+                "method": "POST",
+                "path": "/budgets/{budget_id}/comments",
+                "scopes": ["budgets:comments:create"],
+                "schema": {
+                    "path": same_names("budget_id"),
+                    "body": same_names("text", "service_id", "budget_composition_id"),
+                },
+            },
+            {
+                "slug": "responder-comentario-orcamento",
+                "name": "Aceitar ou recusar comentário do orçamento",
+                "method": "PATCH",
+                "path": "/budgets/{budget_id}/comments/{comment_id}",
+                "scopes": ["budgets:comments:resolve"],
+                "schema": {
+                    "path": same_names("budget_id", "comment_id"),
+                    "body": same_names("status", "response"),
+                },
             },
             {
                 "slug": "detalhar-transporte-composicao",
@@ -893,13 +927,70 @@ SERVICES = {
 
 
 
+# Grupos de usuários e as operações que cada um recebe por padrão. A
+# sincronização cria o grupo que falta com todas as operações dele e, nas
+# seguintes, só acrescenta as operações novas: o que o admin tirar de um
+# grupo não volta.
+#
+# - Orçamentista: tudo.
+# - Revisor: lê tudo (inclusive os cálculos, que são POST) e comenta.
+# - Cotador: só cotações, fornecedores, locais e as leituras que a tela de
+#   cotações usa; não vê orçamentos.
+REVIEWER_EXTRA = {
+    ("budget-engine", "calcular-orcamento"),
+    ("budget-engine", "calcular-bdi"),
+    ("budget-engine", "criar-comentario-orcamento"),
+    ("composition-engine", "calcular-composicao"),
+    ("composition-engine", "calcular-detalhe-composicao"),
+    ("composition-engine", "valorizar-insumos-composicao"),
+}
+REVIEWER_EXCLUDED = {
+    ("budget-engine", "listar-cotacoes-orcamento"),
+}
+QUOTER_OPERATIONS = {
+    ("budget-engine", "listar-cotacoes"),
+    ("budget-engine", "criar-cotacao"),
+    ("budget-engine", "consultar-cotacao"),
+    ("budget-engine", "atualizar-cotacao"),
+    ("budget-engine", "excluir-cotacao"),
+    ("budget-engine", "listar-fornecedores"),
+    ("budget-engine", "listar-locais"),
+    ("budget-engine", "consultar-local"),
+    ("pricebook-engine", "listar-indices-reajustamento"),
+    ("pricebook-engine", "buscar-valores-indices"),
+    ("pricebook-engine", "buscar-massas-unitarias"),
+    ("pricebook-engine", "buscar-itens"),
+    ("pricebook-engine", "buscar-valores-monetarios"),
+    ("pricebook-engine", "listar-arquivos-base"),
+}
+USER_GROUPS = ("Orçamentista", "Revisor", "Cotador")
+
+
+def default_groups(integration_slug: str, op: dict) -> list[str]:
+    key = (integration_slug, op["slug"])
+    groups = ["Orçamentista"]
+    if (op["method"] == "GET" or key in REVIEWER_EXTRA) and key not in REVIEWER_EXCLUDED:
+        groups.append("Revisor")
+    if key in QUOTER_OPERATIONS:
+        groups.append("Cotador")
+    return groups
+
+
 def configure(urls: EnvironmentUrls, *, log: Callable[[str], None] = print) -> dict[str, str]:
     """Cria ou corrige tudo; devolve os tokens gerados agora (serviço → token)."""
     from django.db import transaction
 
     from apps.integrations.models import AuthenticationType, Integration, IntegrationOperation
     from apps.integrations.services import technical_endpoints
-    from apps.security.models import JwtSigningKey, Service, ServiceCredential, ServiceTechnicalEndpoint
+    from django.contrib.auth.models import Group
+
+    from apps.security.models import (
+        GroupTechnicalEndpoint,
+        JwtSigningKey,
+        Service,
+        ServiceCredential,
+        ServiceTechnicalEndpoint,
+    )
     from apps.security.services.jwt_keys import JwtSigningKeyService
     from apps.security.services.service_credentials import ServiceCredentialService
 
@@ -914,6 +1005,8 @@ def configure(urls: EnvironmentUrls, *, log: Callable[[str], None] = print) -> d
 
         # 2 e 3. Integrações, operações e endpoints técnicos ----------------
         operations = {}
+        new_operations = set()
+        defaults_by_operation = {}
         for spec in INTEGRATIONS:
             renamed_from = None
             if not Integration.objects.filter(slug=spec["slug"]).exists():
@@ -956,6 +1049,9 @@ def configure(urls: EnvironmentUrls, *, log: Callable[[str], None] = print) -> d
                 )
                 endpoint, _ = technical_endpoints.sync(operation)
                 operations[(spec["slug"], op["slug"])] = endpoint
+                defaults_by_operation[(spec["slug"], op["slug"])] = default_groups(spec["slug"], op)
+                if created:
+                    new_operations.add((spec["slug"], op["slug"]))
                 log(f"  [operação] {op['method']} {endpoint.path} -> {op['path']} (scopes {', '.join(op['scopes'])})")
 
         for integration_slug, operation_slug in RETIRED_OPERATIONS:
@@ -990,6 +1086,21 @@ def configure(urls: EnvironmentUrls, *, log: Callable[[str], None] = print) -> d
             else:
                 _, token = ServiceCredentialService.create(name="Ambiente local", service=service)
                 tokens[slug] = token
+
+        # 6. Grupos de usuários (Orçamentista, Revisor, Cotador) ----------
+        for name in USER_GROUPS:
+            group, created = Group.objects.get_or_create(name=name)
+            keys = [
+                key
+                for key, groups in defaults_by_operation.items()
+                if name in groups and (created or key in new_operations)
+            ]
+            added = 0
+            for key in keys:
+                _, linked = GroupTechnicalEndpoint.objects.get_or_create(group=group, endpoint=operations[key])
+                added += int(linked)
+            total = GroupTechnicalEndpoint.objects.filter(group=group).count()
+            log(f"[grupo] {name}: {'criado, ' if created else ''}{added} operação(ões) nova(s), {total} no total")
     return tokens
 
 

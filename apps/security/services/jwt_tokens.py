@@ -23,6 +23,7 @@ class JwtTokenService:
         audience: str,
         scopes: Sequence[str],
         ttl_seconds: int | None = None,
+        extra_claims: dict | None = None,
     ) -> str:
         if not subject:
             raise ValueError("O subject do JWT não pode ser vazio.")
@@ -60,6 +61,11 @@ class JwtTokenService:
             "exp": expires_at,
             "jti": str(uuid.uuid4()),
         }
+
+        # Contexto do usuário (e-mail, equipes, superusuário). Não troca as
+        # claims padrão.
+        for key, value in (extra_claims or {}).items():
+            payload.setdefault(key, value)
 
         return jwt.encode(
             payload,

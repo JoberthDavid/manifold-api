@@ -165,6 +165,8 @@ class Session(models.Model):
 class AuthenticationChallenge(models.Model):
     class ChallengeType(models.TextChoices):
         EMAIL_OTP = "EMAIL_OTP", "Código por e-mail"
+        INVITE = "INVITE", "Convite"
+        PASSWORD_RESET = "PASSWORD_RESET", "Redefinição de senha"
 
     id = models.UUIDField(
         primary_key=True,
@@ -239,3 +241,46 @@ class AuthenticationChallenge(models.Model):
             f"{self.get_challenge_type_display()} — "
             f"{self.created_at:%d/%m/%Y %H:%M}"
         )
+
+class Team(models.Model):
+    """Equipe: dona de projetos no budget-engine (opcional).
+
+    Os membros veem os projetos da equipe. Quem cria a equipe entra como
+    administrador dela; administradores incluem e retiram membros.
+    """
+
+    name = models.CharField(max_length=150, verbose_name="nome")
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name="criada por",
+    )
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="data de criação")
+
+    class Meta:
+        verbose_name = "equipe"
+        verbose_name_plural = "equipes"
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class TeamMembership(models.Model):
+    team = models.ForeignKey(Team, on_delete=models.CASCADE, related_name="memberships", verbose_name="equipe")
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="team_memberships", verbose_name="usuário")
+    is_admin = models.BooleanField(default=False, verbose_name="administra a equipe")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="data de inclusão")
+
+    class Meta:
+        verbose_name = "membro da equipe"
+        verbose_name_plural = "membros da equipe"
+        constraints = [
+            models.UniqueConstraint(fields=["team", "user"], name="unique_team_member"),
+        ]
+
+    def __str__(self):
+        return f"{self.team} — {self.user}"

@@ -225,3 +225,41 @@ class ServiceTechnicalEndpoint(models.Model):
 
     def __str__(self) -> str:
         return f"{self.service.name} → {self.endpoint}"
+
+class GroupTechnicalEndpoint(models.Model):
+    """Operação liberada para um grupo de usuários (Orçamentista, Revisor...).
+
+    Usuário comum só passa pelo gateway nas operações liberadas para algum
+    grupo dele; superusuário passa em todas.
+    """
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False,
+    )
+    group = models.ForeignKey(
+        "auth.Group",
+        on_delete=models.CASCADE,
+        related_name="technical_endpoints",
+    )
+    endpoint = models.ForeignKey(
+        TechnicalEndpoint,
+        on_delete=models.CASCADE,
+        related_name="authorized_groups",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["group", "endpoint"]
+        verbose_name = "operação do grupo"
+        verbose_name_plural = "operações dos grupos"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["group", "endpoint"],
+                name="uq_group_technical_endpoint",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.group.name} → {self.endpoint}"

@@ -53,6 +53,7 @@ DJANGO_SETTINGS_MODULE=config.settings.production
 DJANGO_SECRET_KEY=<gerar>
 DJANGO_ALLOWED_HOSTS=${{RAILWAY_PUBLIC_DOMAIN}}
 DJANGO_CORS_ALLOWED_ORIGINS=https://<projeto>.pages.dev
+ENG_APP_URL=https://<projeto>.pages.dev  # links de convite e de redefinição de senha
 DATABASE_URL=${{manifold-db.DATABASE_URL}}
 MANIFOLD_JWT_KEY_ENCRYPTION_KEY=<gerar>
 MANIFOLD_CREDENTIAL_ENCRYPTION_KEY=<gerar>

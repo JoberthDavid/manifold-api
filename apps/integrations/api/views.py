@@ -7,6 +7,7 @@ from apps.integrations.gateway import IntegrationGateway
 from apps.integrations.models import Integration, IntegrationOperation
 from apps.integrations.api.authentication import IntegrationRequestAuthentication
 from apps.integrations.api.permissions import IsIntegrationConsumerAuthenticated
+from apps.security.services import user_access
 from apps.security.services.technical_endpoint_authorization import TechnicalEndpointAuthorizationService
 from apps.accounts.models import User
 from apps.security.models import (
@@ -56,6 +57,9 @@ class IntegrationExecuteView(APIView):
 
     def _execute(self, *, request, integration_slug, operation_slug):
         # ---------------------------------------------------------
+        # Contexto extra do JWT repassado (usuário: e-mail, equipes).
+        claims = None
+
         # 1. Resolve o endpoint técnico pelo método + caminho.
         #    Não filtramos enabled aqui porque precisamos distinguir:
         #      - endpoint inexistente -> 404
@@ -104,7 +108,7 @@ class IntegrationExecuteView(APIView):
             subject = f"service:{service.id}"
 
         elif isinstance(request.user, User):
-            if not request.user.is_superuser:
+            if not user_access.can_use(request.user, endpoint):
                 return Response(
                     {
                         "detail": (
@@ -116,6 +120,7 @@ class IntegrationExecuteView(APIView):
                 )
 
             subject = f"user:{request.user.id}"
+            claims = user_access.jwt_claims(request.user)
 
         else:
             return Response(
@@ -180,6 +185,7 @@ class IntegrationExecuteView(APIView):
                 operation=operation,
                 parameters=parameters,
                 subject=subject,
+                claims=claims,
             )
         except IntegrationClientError as exc:
             return Response(

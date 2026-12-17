@@ -41,6 +41,7 @@ class IntegrationGateway:
         operation,
         parameters=None,
         subject=None,
+        claims=None,
     ):
         self._validate_operation(operation)
 
@@ -70,6 +71,7 @@ class IntegrationGateway:
         self._apply_authentication(
             request_kwargs=request_kwargs,
             authentication=authentication,
+            claims=claims,
         )
 
         try:
@@ -233,6 +235,7 @@ class IntegrationGateway:
         *,
         request_kwargs,
         authentication,
+        claims=None,
     ):
         if not authentication:
             return
@@ -249,10 +252,12 @@ class IntegrationGateway:
         jwt_configuration = authentication.get("jwt")
 
         if jwt_configuration:
+            extra = {"extra_claims": claims} if claims else {}
             token = JwtTokenService.issue(
                 subject=jwt_configuration["subject"],
                 audience=jwt_configuration["audience"],
                 scopes=jwt_configuration["scopes"],
+                **extra,
             )
 
             request_kwargs["headers"]["Authorization"] = (

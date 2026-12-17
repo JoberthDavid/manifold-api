@@ -158,6 +158,10 @@ REST_FRAMEWORK = {
 }
 
 
+# Endereço do eng-app: links de convite e de redefinição de senha.
+ENG_APP_URL = os.environ.get("ENG_APP_URL", "http://localhost:4200")
+
+
 EMAIL_BACKEND = os.environ.get(
     "EMAIL_BACKEND",
     "django.core.mail.backends.smtp.EmailBackend",

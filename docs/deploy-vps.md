@@ -114,6 +114,29 @@ Para uma VPS que já está no ar com o sslip.io:
 
 ## 7. Usuários, grupos e equipes
 
+**Antes de convidar alguém, configure o e-mail.** Sem SMTP nenhum convite
+ou link de senha sai (admin › Comunicações › E-mails enviados mostra
+"SMTP não configurado"). No `.env`:
+
+```
+EMAIL_HOST=smtp.seuprovedor.com
+EMAIL_PORT=587            # 465 com EMAIL_USE_SSL=True e EMAIL_USE_TLS=False
+EMAIL_HOST_USER=usuario
+EMAIL_HOST_PASSWORD=senha
+EMAIL_USE_TLS=True
+EMAIL_USE_SSL=False
+DEFAULT_FROM_EMAIL=Orçamento Infra <noreply@orcamentoinfra.com.br>
+```
+
+Depois `docker compose up -d` e o teste:
+
+```bash
+docker compose exec manifold-api python manage.py testar_email voce@exemplo.com
+```
+
+O remetente precisa ser um endereço que o provedor deixa usar (em geral, o
+próprio `EMAIL_HOST_USER` ou um endereço do domínio verificado nele).
+
 O cadastro é só por convite. O manifold manda os e-mails com links para o
 eng-app (`ENG_APP_URL`, já definido no compose como `https://app.${DOMAIN}`).
 

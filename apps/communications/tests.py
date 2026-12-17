@@ -172,3 +172,19 @@ from django.core.mail.backends.base import BaseEmailBackend  # noqa: E402
 class BrokenBackend(BaseEmailBackend):
     def send_messages(self, email_messages):
         raise OSError("SMTP fora do ar")
+
+
+class SmtpConfigurationTests(TestCase):
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend", EMAIL_HOST="")
+    def test_sem_host_explica_o_que_falta(self):
+        result = DjangoEmailProvider().send(EmailMessage(recipient="a@example.com", subject="Oi", body="x"))
+        self.assertFalse(result.is_sent)
+        self.assertIn("SMTP não configurado", result.error)
+
+    @override_settings(
+        EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend",
+        EMAIL_HOST="smtp.example.com", EMAIL_USE_TLS=True, EMAIL_USE_SSL=True,
+    )
+    def test_tls_e_ssl_juntos(self):
+        result = DjangoEmailProvider().send(EmailMessage(recipient="a@example.com", subject="Oi", body="x"))
+        self.assertIn("não podem estar ligados juntos", result.error)

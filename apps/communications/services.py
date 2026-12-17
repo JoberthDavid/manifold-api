@@ -11,6 +11,27 @@ from .email import (
 )
 
 
+SMTP_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+
+
+def smtp_configuration_problem() -> str | None:
+    """Explica o que falta no SMTP; None quando está configurado.
+
+    Sem EMAIL_HOST o smtplib não conecta e responde só "please run
+    connect() first", que não diz nada a quem lê.
+    """
+    if settings.EMAIL_BACKEND != SMTP_BACKEND:
+        return None
+    if not settings.EMAIL_HOST:
+        return (
+            "SMTP não configurado: defina EMAIL_HOST, EMAIL_PORT, EMAIL_HOST_USER e "
+            "EMAIL_HOST_PASSWORD no .env da VPS e rode docker compose up -d."
+        )
+    if settings.EMAIL_USE_TLS and settings.EMAIL_USE_SSL:
+        return "EMAIL_USE_TLS e EMAIL_USE_SSL não podem estar ligados juntos (587: TLS; 465: SSL)."
+    return None
+
+
 class DjangoEmailProvider:
     """
     Implementação de EmailProvider utilizando o backend
@@ -21,6 +42,14 @@ class DjangoEmailProvider:
 
     def send(self, message: EmailMessage) -> EmailDeliveryResult:
         sender = message.sender or settings.DEFAULT_FROM_EMAIL
+
+        problem = smtp_configuration_problem()
+        if problem:
+            return EmailDeliveryResult(
+                status=EmailDeliveryStatus.FAILED,
+                message=message,
+                error=problem,
+            )
 
         email = DjangoEmailMessage(
             subject=message.subject,

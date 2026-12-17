@@ -512,6 +512,32 @@ INTEGRATIONS = [
                 "scopes": ["budgets:budgets:update"],
                 "schema": {"path": same_names("budget_id")},
             },
+            # Mobilização e desmobilização de equipamentos (UC16): rota da
+            # base até a obra e, por equipamento, quantidade, modo e
+            # transportador.
+            {
+                "slug": "consultar-mobilizacao-orcamento",
+                "name": "Consultar mobilização de equipamentos do orçamento",
+                "method": "GET",
+                "path": "/budgets/{budget_id}/mobilization",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"path": same_names("budget_id"), "query": same_names("refresh")},
+            },
+            {
+                "slug": "gravar-mobilizacao-orcamento",
+                "name": "Gravar mobilização de equipamentos do orçamento",
+                "method": "PUT",
+                "path": "/budgets/{budget_id}/mobilization",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {
+                    "path": same_names("budget_id"),
+                    "body": same_names(
+                        "origin", "supplier_location_id", "destination", "km_ln", "km_rp", "km_pv",
+                        "speed_ln", "speed_rp", "speed_pv", "loading_hours", "default_transporter_code",
+                        "equipments",
+                    ),
+                },
+            },
             # Materiais asfálticos do orçamento (UC11): preço posto na obra
             # por origem, BDI e série do reajuste, km de cada origem.
             {

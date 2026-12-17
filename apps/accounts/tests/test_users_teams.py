@@ -103,6 +103,11 @@ class UserGroupsSyncTests(TestCase):
         self.assertIn("budget-engine/consultar-fornecedor", ops(rev))
         self.assertNotIn("budget-engine/criar-local", ops(rev))
         self.assertNotIn("budget-engine/desativar-fornecedor", ops(rev))
+        # Mobilização de equipamentos (UC16): Revisor consulta, só o Orçamentista grava.
+        self.assertIn("budget-engine/consultar-mobilizacao-orcamento", ops(rev))
+        self.assertNotIn("budget-engine/gravar-mobilizacao-orcamento", ops(rev))
+        self.assertIn("budget-engine/gravar-mobilizacao-orcamento", ops(orc))
+        self.assertNotIn("budget-engine/gravar-mobilizacao-orcamento", ops(cot))
 
         GroupTechnicalEndpoint.objects.filter(group=rev, endpoint__path__endswith="/calcular-orcamento/").delete()
         configure(EnvironmentUrls.from_env({}), log=lambda line: None)

@@ -323,7 +323,7 @@ INTEGRATIONS = [
                 "scopes": ["sicro:read"],
                 "schema": {
                     "query": same_names(
-                        "source_files", "code", "descriptions", "descriptions__group", "search", "limit", "offset"
+                        "source_files", "code", "code__in", "descriptions", "descriptions__group", "search", "limit", "offset"
                     )
                 },
             },

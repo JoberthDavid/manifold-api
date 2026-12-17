@@ -112,7 +112,32 @@ Para uma VPS que já está no ar com o sslip.io:
 4. Rode o passo 6 de novo, com `D=orcamentoinfra.com.br`, para o manifold apontar as integrações para os endereços novos. Os tokens continuam valendo, e o script não gera tokens novos para quem já tem.
 5. Abra `https://app.orcamentoinfra.com.br` e faça login de novo (a sessão do endereço antigo não vale no novo).
 
-## 7. Dados
+## 7. Usuários, grupos e equipes
+
+O cadastro é só por convite. O manifold manda os e-mails com links para o
+eng-app (`ENG_APP_URL`, já definido no compose como `https://app.${DOMAIN}`).
+
+- **Grupos:** a sincronização do passo 6 cria **Orçamentista**, **Revisor** e
+  **Cotador** com as operações de cada um. Ajuste em Autenticação › Grupos:
+  o que for retirado ali não volta nas próximas sincronizações.
+- **Convidar:** admin › Contas › Usuários › Adicionar. Informe o e-mail e os
+  grupos e deixe "Enviar convite" marcado. A pessoa cria a senha pelo link
+  (vale 72 h) e configura o 2FA no primeiro login. Para reenviar, use a ação
+  "Enviar convite" na lista de usuários.
+- **Senha esquecida:** a pessoa usa "Esqueci a senha" no login (link de 1 h).
+  O admin também pode mandar pela ação "Enviar redefinição de senha".
+- **Visibilidade:** cada usuário vê os projetos que criou e os das suas
+  equipes. Superusuários veem tudo. As equipes são criadas pelos próprios
+  usuários na tela Equipes do eng-app (ou no admin).
+- **Projetos de antes desta versão** não têm dono. Atribua-os a um usuário
+  (o id está no admin do manifold, na URL do usuário):
+
+  ```bash
+  docker compose exec budget-engine python manage.py atribuir_dono_projetos \
+    --usuario-id <id> --email <e-mail>
+  ```
+
+## 8. Dados
 
 Os bancos começam vazios. No admin do pricebook (`https://pricebook.<domínio>/admin/`), envie os arquivos em Arquivos › Enviar arquivos. O worker processa um por vez; o analítico em PDF leva uns 6 minutos. Para acompanhar:
 

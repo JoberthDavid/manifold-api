@@ -134,6 +134,11 @@ Depois `docker compose up -d` e o teste:
 docker compose exec manifold-api python manage.py testar_email voce@exemplo.com
 ```
 
+Com o e-mail funcionando, o login do eng-app pede o código de 6 dígitos
+enviado por e-mail (2FA). Se o e-mail parar e ninguém conseguir entrar,
+`MANIFOLD_REQUIRE_2FA=False` no `.env` e `docker compose up -d` desligam o
+2FA até o conserto. O admin do Django (`/admin/`) não pede código.
+
 O remetente precisa ser um endereço que o provedor deixa usar (em geral, o
 próprio `EMAIL_HOST_USER` ou um endereço do domínio verificado nele).
 

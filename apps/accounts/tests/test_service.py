@@ -956,3 +956,31 @@ class AuthenticationChallengeServiceTests(TestCase):
             0,
         )
 
+
+
+class TwoFactorSettingTests(TestCase):
+    """MANIFOLD_REQUIRE_2FA decide se o login pede o código por e-mail."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(email="dois@example.com", password="correct-password")
+
+    def test_ligado_pede_codigo_e_nao_abre_sessao(self):
+        from django.core import mail
+        from django.test import override_settings
+
+        with override_settings(MANIFOLD_REQUIRE_2FA=True):
+            result = AuthenticationService.login("dois@example.com", "correct-password")
+
+        self.assertEqual(result.status, AuthenticationStatus.TWO_FACTOR_REQUIRED)
+        self.assertIsNotNone(result.challenge_id)
+        self.assertFalse(Session.objects.filter(user=self.user).exists())
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertRegex(mail.outbox[0].body, r"\d{6}")
+
+    def test_desligado_entra_direto(self):
+        from django.test import override_settings
+
+        with override_settings(MANIFOLD_REQUIRE_2FA=False):
+            result = AuthenticationService.login("dois@example.com", "correct-password")
+
+        self.assertEqual(result.status, AuthenticationStatus.AUTHENTICATED)

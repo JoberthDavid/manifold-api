@@ -158,6 +158,10 @@ REST_FRAMEWORK = {
 }
 
 
+# 2FA por e-mail no login do eng-app (código de 6 dígitos). Ligado por
+# padrão; desligue (False) só numa emergência, se o e-mail parar.
+MANIFOLD_REQUIRE_2FA = os.environ.get("MANIFOLD_REQUIRE_2FA", "True").lower() == "true"
+
 # Endereço do eng-app: links de convite e de redefinição de senha.
 ENG_APP_URL = os.environ.get("ENG_APP_URL", "http://localhost:4200")
 

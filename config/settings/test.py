@@ -20,3 +20,6 @@ STORAGES = {
         "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
     },
 }
+
+# Os testes de login sem 2FA ficam como estavam; os de 2FA ligam a chave.
+MANIFOLD_REQUIRE_2FA = False

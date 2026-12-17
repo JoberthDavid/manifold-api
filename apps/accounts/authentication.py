@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from enum import Enum
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
@@ -107,7 +108,8 @@ class AuthenticationService:
 
     @classmethod
     def requires_two_factor(cls, user: User) -> bool:
-        return False
+        """Todos passam pelo código por e-mail (MANIFOLD_REQUIRE_2FA)."""
+        return bool(getattr(settings, "MANIFOLD_REQUIRE_2FA", True))
 
     @classmethod
     def login(

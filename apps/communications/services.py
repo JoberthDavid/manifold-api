@@ -1,3 +1,5 @@
+import logging
+
 from django.conf import settings
 from django.core.mail import EmailMessage as DjangoEmailMessage
 
@@ -53,7 +55,36 @@ class EmailService:
         self.provider = provider
 
     def send(self, message: EmailMessage) -> EmailDeliveryResult:
-        return self.provider.send(message)
+        result = self.provider.send(message)
+        _record(self.provider, result)
+        return result
+
+
+logger = logging.getLogger(__name__)
+
+
+def _record(provider, result: EmailDeliveryResult) -> None:
+    """Registra o envio (admin › E-mails enviados) e loga a falha.
+
+    Nunca derruba quem enviou: um erro aqui não pode impedir o login.
+    """
+    if not result.is_sent:
+        logger.warning(
+            "Falha ao enviar e-mail para %s (%s): %s",
+            result.message.recipient, result.message.subject, result.error,
+        )
+    try:
+        from .models import EmailLog
+
+        EmailLog.objects.create(
+            recipient=result.message.recipient[:254],
+            subject=result.message.subject[:255],
+            status=EmailLog.Status.SENT if result.is_sent else EmailLog.Status.FAILED,
+            error=result.error or "",
+            provider=str(getattr(provider, "name", ""))[:40],
+        )
+    except Exception:  # noqa: BLE001
+        logger.exception("Não foi possível registrar o envio de e-mail.")
 
 
 class EmailServiceFactory:

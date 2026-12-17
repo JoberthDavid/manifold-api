@@ -145,3 +145,30 @@ class EmailServiceTests(TestCase):
             service.provider,
             DjangoEmailProvider,
         )
+
+class EmailLogTests(TestCase):
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+    def test_registra_envio(self):
+        from .models import EmailLog
+
+        EmailServiceFactory.create().send(EmailMessage(recipient="a@example.com", subject="Oi", body="segredo 123"))
+        log = EmailLog.objects.get()
+        self.assertEqual((log.recipient, log.subject, log.status), ("a@example.com", "Oi", "SENT"))
+
+    @override_settings(EMAIL_BACKEND="apps.communications.tests.BrokenBackend")
+    def test_registra_falha(self):
+        from .models import EmailLog
+
+        result = EmailServiceFactory.create().send(EmailMessage(recipient="a@example.com", subject="Oi", body="x"))
+        self.assertFalse(result.is_sent)
+        log = EmailLog.objects.get()
+        self.assertEqual(log.status, "FAILED")
+        self.assertIn("SMTP fora", log.error)
+
+
+from django.core.mail.backends.base import BaseEmailBackend  # noqa: E402
+
+
+class BrokenBackend(BaseEmailBackend):
+    def send_messages(self, email_messages):
+        raise OSError("SMTP fora do ar")

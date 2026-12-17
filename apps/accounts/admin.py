@@ -215,7 +215,7 @@ class CustomUserAdmin(UserAdmin):
     def send_password_resets(self, request, queryset):
         for user in queryset:
             link = account_links.issue_link(user, account_links.ChallengeType.PASSWORD_RESET)
-            account_links._send(
+            result = account_links._send(
                 user.email,
                 "Redefinição de senha — Orçamento Infra",
                 (
@@ -224,7 +224,10 @@ class CustomUserAdmin(UserAdmin):
                     "O link vale por 1 hora e pode ser usado uma vez."
                 ),
             )
-        messages.success(request, f"Link de redefinição enviado para {queryset.count()} usuário(s).")
+            if result.is_sent:
+                messages.success(request, f"Link de redefinição enviado para {user.email}.")
+            else:
+                messages.error(request, f"Não foi possível enviar para {user.email}: {result.error}")
 
     @admin.action(description="Encerrar as sessões abertas")
     def revoke_sessions(self, request, queryset):

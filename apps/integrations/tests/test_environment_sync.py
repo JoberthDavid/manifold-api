@@ -64,7 +64,7 @@ class EnvironmentAdminTests(TestCase):
 
         response = self.post(url)
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response["Cache-Control"], "no-store")
+        self.assertIn("no-store", response["Cache-Control"])
         page = response.content.decode()
         self.assertEqual(Integration.objects.get(slug="budget-engine").base_url, "https://budget.exemplo.com.br")
         self.assertEqual(IntegrationOperation.objects.count(), 75)

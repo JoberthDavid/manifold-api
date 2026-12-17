@@ -215,9 +215,17 @@ INTEGRATIONS = [
                 "scopes": ["sicro:read"],
                 "schema": {"query": same_names("code__in", "data_base")},
             },
-            # Materiais asfálticos (UC11): preços da ANP pela descrição do
-            # SICRO (R$/t) e ICMS por UF; o budget-engine calcula o preço
-            # posto na obra de cada origem.
+            # Materiais asfálticos (UC11): refinarias e distribuidoras,
+            # preços da ANP pela descrição do SICRO (R$/t) e ICMS por UF; o
+            # budget-engine calcula o preço posto na obra de cada origem.
+            {
+                "slug": "buscar-origens-asfalticas",
+                "name": "Buscar origens de materiais asfálticos",
+                "method": "GET",
+                "path": "/origens-asfalticas/",
+                "scopes": ["anp:read"],
+                "schema": {"query": same_names("id", "id__in", "uf", "uf__in", "active")},
+            },
             {
                 "slug": "buscar-materiais-asfalticos-sicro",
                 "name": "Buscar materiais asfálticos do SICRO",
@@ -837,6 +845,7 @@ SERVICES = {
             # Frete da cotação posta na obra (UC-8b).
             ("pricebook-engine", "buscar-massas-unitarias"),
             # Materiais asfálticos (UC-11).
+            ("pricebook-engine", "buscar-origens-asfalticas"),
             ("pricebook-engine", "buscar-materiais-asfalticos-sicro"),
             ("pricebook-engine", "buscar-precos-asfalticos-sicro"),
             ("pricebook-engine", "buscar-aliquotas-icms"),

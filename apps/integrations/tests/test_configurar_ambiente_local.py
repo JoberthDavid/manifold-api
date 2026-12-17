@@ -34,7 +34,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
                 ("budget-engine", AuthenticationType.MANIFOLD_JWT),
             },
         )
-        self.assertEqual(IntegrationOperation.objects.count(), 74)
+        self.assertEqual(IntegrationOperation.objects.count(), 75)
         bdi = IntegrationOperation.objects.get(slug="atualizar-bdi")
         self.assertEqual(bdi.integration.slug, "budget-engine")
         self.assertEqual((bdi.http_method, bdi.path), ("PUT", "/bdi/{bdi_id}"))
@@ -181,6 +181,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
                 "/api/integrations/pricebook-engine/buscar-aliquotas-icms/",
                 "/api/integrations/pricebook-engine/buscar-massas-unitarias/",
                 "/api/integrations/pricebook-engine/buscar-materiais-asfalticos-sicro/",
+                "/api/integrations/pricebook-engine/buscar-origens-asfalticas/",
                 "/api/integrations/pricebook-engine/buscar-precos-asfalticos-sicro/",
                 "/api/integrations/pricebook-engine/buscar-valores-indices/",
                 "/api/integrations/pricebook-engine/buscar-valores-monetarios/",
@@ -196,6 +197,9 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertIn("code__in", stations.request_schema["query"])
         icms = IntegrationOperation.objects.get(slug="buscar-aliquotas-icms")
         self.assertEqual(icms.request_schema["authentication"]["scopes"], ["anp:read"])
+        origins = IntegrationOperation.objects.get(slug="buscar-origens-asfalticas")
+        self.assertEqual((origins.path, origins.request_schema["authentication"]["scopes"]),
+                         ("/origens-asfalticas/", ["anp:read"]))
 
         self.assertEqual(set(tokens), {"pricebook-engine", "composition-engine", "budget-engine"})
         self.assertEqual(ServiceCredentialService.inspect(tokens["budget-engine"]).service, budget)
@@ -210,10 +214,10 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual(tokens_again, {})
         self.assertIn("mantenha o token atual", output_again)
         self.assertEqual(JwtSigningKey.objects.count(), 1)
-        self.assertEqual(IntegrationOperation.objects.count(), 74)
-        self.assertEqual(TechnicalEndpoint.objects.count(), 74)
+        self.assertEqual(IntegrationOperation.objects.count(), 75)
+        self.assertEqual(TechnicalEndpoint.objects.count(), 75)
         self.assertEqual(ServiceCredential.objects.count(), 3)
-        self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 16)
+        self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 17)
 
 
 class RetiredOperationTests(TestCase):

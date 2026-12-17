@@ -290,6 +290,10 @@ CORS_ALLOWED_ORIGINS = env_list(
     "http://localhost:4200,http://127.0.0.1:4200",
 )
 
+# O eng-app lê o Retry-After do 429 (limite de tentativas) para dizer
+# quantos minutos esperar; sem expor, o navegador esconde o cabeçalho.
+CORS_EXPOSE_HEADERS = ["Retry-After"]
+
 # Logs no stdout (o Railway guarda o que sai no console). Sem isto, em
 # produção (DEBUG=False) o Django não mostra os erros 500 em lugar nenhum.
 LOGGING = {

@@ -115,3 +115,17 @@ class ThrottleSettingsTests(TestCase):
         rates = api_settings.DEFAULT_THROTTLE_RATES
         for scope in RATES:
             self.assertIn(scope, rates)
+
+
+@patch.object(SimpleRateThrottle, "THROTTLE_RATES", RATES)
+class ThrottleCorsTests(TestCase):
+    def test_retry_after_is_exposed_to_the_eng_app(self):
+        client = APIClient()
+        origin = {"HTTP_ORIGIN": "http://localhost:4200"}
+        for _ in range(4):
+            response = client.post(
+                "/api/auth/login/", {"email": "x@example.com", "password": "y"}, format="json", **origin
+            )
+
+        self.assertEqual(response.status_code, 429)
+        self.assertIn("Retry-After", response.headers["Access-Control-Expose-Headers"])

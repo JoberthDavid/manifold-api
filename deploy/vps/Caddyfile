@@ -10,6 +10,11 @@
 	header -Server
 }
 
+# Domínio puro e www levam ao app.
+{$DOMAIN}, www.{$DOMAIN} {
+	redir https://app.{$DOMAIN}{uri} permanent
+}
+
 # eng-app: os arquivos do build em /srv; rotas do Angular caem no index.html.
 app.{$DOMAIN} {
 	import comum

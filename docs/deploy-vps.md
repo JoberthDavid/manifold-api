@@ -26,7 +26,20 @@ navegador ── https ──▶│ Caddy ─┬─ app.        → eng-app (arq
 
 ## 2. DNS
 
-No seu domínio, crie cinco registros **A** apontando para o IP da VPS: `app`, `manifold`, `pricebook`, `composition` e `budget`. Também pode ser um único registro curinga `*`. O Caddy só consegue o certificado depois que o DNS responde com o IP da VPS.
+Domínio: **orçamentoinfra.com.br**. Como tem acento, ele circula pela internet em **punycode**: `xn--oramentoinfra-jgb.com.br`. É essa forma que vai no `DOMAIN` do `.env`, porque é ela que o navegador manda e que o Let's Encrypt certifica. O navegador mostra o endereço com acento normalmente.
+
+No painel do domínio (no Registro.br: domínio › DNS › editar zona), crie registros **A** apontando para o IP da VPS:
+
+| Nome | Endereço |
+|---|---|
+| `app` | `https://app.orçamentoinfra.com.br` (o eng-app) |
+| `manifold` | gateway e admin do manifold |
+| `pricebook` | admin do pricebook |
+| `composition` | composition-engine |
+| `budget` | admin do budget-engine |
+| `@` (domínio puro) e `www` | redirecionam para `app.` |
+
+Também serve um único registro curinga `*`, mais o `@`. O Caddy só consegue os certificados depois que o DNS responde com o IP da VPS. Para conferir, use `dig +short manifold.xn--oramentoinfra-jgb.com.br`.
 
 ## 3. Repositórios
 
@@ -69,7 +82,7 @@ docker compose exec budget-engine python manage.py createsuperuser
 ## 6. Integrações e tokens
 
 ```bash
-D=<domínio>
+D=xn--oramentoinfra-jgb.com.br
 docker compose exec \
   -e CONFIG_MANIFOLD_URL=https://manifold.$D \
   -e CONFIG_PRICEBOOK_URL=https://pricebook.$D \

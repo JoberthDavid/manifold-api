@@ -172,6 +172,7 @@ services:
       args:
         MANIFOLD_API_URL: https://manifold.${DOMAIN}
     environment:
+      # Em punycode quando o domínio tem acento (ver .env.example).
       DOMAIN: ${DOMAIN:?defina DOMAIN no .env}
       ACME_EMAIL: ${ACME_EMAIL:?defina ACME_EMAIL no .env}
     ports:

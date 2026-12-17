@@ -94,6 +94,15 @@ class UserGroupsSyncTests(TestCase):
         self.assertIn("budget-engine/criar-cotacao", ops(cot))
         self.assertNotIn("budget-engine/consultar-orcamento", ops(cot))
         self.assertNotIn("budget-engine/vincular-cotacao-orcamento", ops(cot))
+        # Cadastro de fornecedores e locais (UC15): Cotador grava, Revisor só lê.
+        for slug in ("criar-fornecedor", "atualizar-fornecedor", "desativar-fornecedor",
+                     "criar-local", "atualizar-local", "desativar-local", "listar-naturezas"):
+            self.assertIn(f"budget-engine/{slug}", ops(cot))
+            self.assertIn(f"budget-engine/{slug}", ops(orc))
+        self.assertIn("budget-engine/listar-naturezas", ops(rev))
+        self.assertIn("budget-engine/consultar-fornecedor", ops(rev))
+        self.assertNotIn("budget-engine/criar-local", ops(rev))
+        self.assertNotIn("budget-engine/desativar-fornecedor", ops(rev))
 
         GroupTechnicalEndpoint.objects.filter(group=rev, endpoint__path__endswith="/calcular-orcamento/").delete()
         configure(EnvironmentUrls.from_env({}), log=lambda line: None)

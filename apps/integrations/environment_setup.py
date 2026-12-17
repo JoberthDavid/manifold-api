@@ -115,6 +115,17 @@ def crud_operations(*, singular, plural, label, list_path, item_path, id_name, s
     ]  # fmt: skip
 
 
+# Campos do cadastro de fornecedores e locais (UC15).
+SUPPLIER_FIELDS = (
+    "legal_name", "trade_name", "cnpj", "phone", "email",
+    "legal_representative", "representative_email", "representative_phone", "active",
+)  # fmt: skip
+LOCATION_FIELDS = (
+    "supplier", "name", "street", "number", "complement", "neighborhood",
+    "municipality", "state", "postal_code", "latitude", "longitude",
+    "source", "external_reference", "active", "nature_ids", "material_ids", "material_codes",
+)  # fmt: skip
+
 # Parâmetros que o composition-engine recebe em todas as operações.
 COMPOSITION_CONTEXT = {
     name: name
@@ -705,6 +716,72 @@ INTEGRATIONS = [
                 "scopes": ["occurrences:suppliers:read"],
                 "schema": {"query": same_names("include_inactive")},
             },
+            # Cadastro de fornecedores e locais pela tela (UC15). Excluir
+            # desativa: cotações e rotas antigas continuam apontando para eles.
+            {
+                "slug": "consultar-fornecedor",
+                "name": "Consultar fornecedor",
+                "method": "GET",
+                "path": "/occurrences/suppliers/{supplier_id}",
+                "scopes": ["occurrences:suppliers:read"],
+                "schema": {"path": same_names("supplier_id")},
+            },
+            {
+                "slug": "criar-fornecedor",
+                "name": "Criar fornecedor",
+                "method": "POST",
+                "path": "/occurrences/suppliers",
+                "scopes": ["occurrences:suppliers:create"],
+                "schema": {"body": same_names(*SUPPLIER_FIELDS)},
+            },
+            {
+                "slug": "atualizar-fornecedor",
+                "name": "Atualizar fornecedor",
+                "method": "PATCH",
+                "path": "/occurrences/suppliers/{supplier_id}",
+                "scopes": ["occurrences:suppliers:update"],
+                "schema": {"path": same_names("supplier_id"), "body": same_names(*SUPPLIER_FIELDS)},
+            },
+            {
+                "slug": "desativar-fornecedor",
+                "name": "Desativar fornecedor",
+                "method": "DELETE",
+                "path": "/occurrences/suppliers/{supplier_id}",
+                "scopes": ["occurrences:suppliers:delete"],
+                "schema": {"path": same_names("supplier_id")},
+            },
+            {
+                "slug": "listar-naturezas",
+                "name": "Listar naturezas dos locais",
+                "method": "GET",
+                "path": "/occurrences/natures",
+                "scopes": ["occurrences:locations:read"],
+                "schema": {},
+            },
+            {
+                "slug": "criar-local",
+                "name": "Criar local de fornecimento",
+                "method": "POST",
+                "path": "/occurrences/locations",
+                "scopes": ["occurrences:locations:create"],
+                "schema": {"body": same_names(*LOCATION_FIELDS)},
+            },
+            {
+                "slug": "atualizar-local",
+                "name": "Atualizar local de fornecimento",
+                "method": "PATCH",
+                "path": "/occurrences/locations/{location_id}",
+                "scopes": ["occurrences:locations:update"],
+                "schema": {"path": same_names("location_id"), "body": same_names(*LOCATION_FIELDS)},
+            },
+            {
+                "slug": "desativar-local",
+                "name": "Desativar local de fornecimento",
+                "method": "DELETE",
+                "path": "/occurrences/locations/{location_id}",
+                "scopes": ["occurrences:locations:delete"],
+                "schema": {"path": same_names("location_id")},
+            },
             {
                 "slug": "listar-locais",
                 "name": "Listar locais de fornecimento",
@@ -934,8 +1011,8 @@ SERVICES = {
 #
 # - Orçamentista: tudo.
 # - Revisor: lê tudo (inclusive os cálculos, que são POST) e comenta.
-# - Cotador: só cotações, fornecedores, locais e as leituras que a tela de
-#   cotações usa; não vê orçamentos.
+# - Cotador: só cotações, o cadastro de fornecedores e locais e as leituras
+#   que a tela de cotações usa; não vê orçamentos.
 REVIEWER_EXTRA = {
     ("budget-engine", "calcular-orcamento"),
     ("budget-engine", "calcular-bdi"),
@@ -956,6 +1033,15 @@ QUOTER_OPERATIONS = {
     ("budget-engine", "listar-fornecedores"),
     ("budget-engine", "listar-locais"),
     ("budget-engine", "consultar-local"),
+    # Cadastro de fornecedores e locais (UC15).
+    ("budget-engine", "consultar-fornecedor"),
+    ("budget-engine", "criar-fornecedor"),
+    ("budget-engine", "atualizar-fornecedor"),
+    ("budget-engine", "desativar-fornecedor"),
+    ("budget-engine", "listar-naturezas"),
+    ("budget-engine", "criar-local"),
+    ("budget-engine", "atualizar-local"),
+    ("budget-engine", "desativar-local"),
     ("pricebook-engine", "listar-indices-reajustamento"),
     ("pricebook-engine", "buscar-valores-indices"),
     ("pricebook-engine", "buscar-massas-unitarias"),

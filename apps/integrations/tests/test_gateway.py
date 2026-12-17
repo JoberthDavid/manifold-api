@@ -246,27 +246,41 @@ class IntegrationGatewayTests(LiveServerTestCase):
                 },
             )
 
-    def test_missing_query_parameter(self):
-        with self.assertRaises(IntegrationNotConfiguredError):
-            self.gateway.execute(
-                operation=self.operation,
-                parameters={
-                    "resource_id": "123",
-                    "limit": "10",
-                    "test_header": "abc",
-                },
-            )
+    @patch("apps.integrations.gateway.requests.request")
+    def test_missing_query_parameter_is_not_sent(self, request):
+        # Parâmetros do schema são opcionais: o que falta não vai na query.
+        request.return_value = self._response()
 
-    def test_missing_header_parameter(self):
-        with self.assertRaises(IntegrationNotConfiguredError):
-            self.gateway.execute(
-                operation=self.operation,
-                parameters={
-                    "resource_id": "123",
-                    "page": "1",
-                    "limit": "10",
-                },
-            )
+        self.gateway.execute(
+            operation=self.operation,
+            parameters={
+                "resource_id": "123",
+                "limit": "10",
+                "test_header": "abc",
+            },
+        )
+
+        kwargs = request.call_args.kwargs
+        self.assertEqual(kwargs["url"], "https://api.example.com/resources/123")
+        self.assertEqual(kwargs["params"], {"limit": "10"})
+        self.assertEqual(kwargs["headers"]["X-Test"], "abc")
+
+    @patch("apps.integrations.gateway.requests.request")
+    def test_missing_header_parameter_is_not_sent(self, request):
+        request.return_value = self._response()
+
+        self.gateway.execute(
+            operation=self.operation,
+            parameters={
+                "resource_id": "123",
+                "page": "1",
+                "limit": "10",
+            },
+        )
+
+        kwargs = request.call_args.kwargs
+        self.assertEqual(kwargs["params"], {"page": "1", "limit": "10"})
+        self.assertNotIn("X-Test", kwargs["headers"])
 
     def test_operation_belongs_to_another_integration(self):
         other_integration = Integration.objects.create(

@@ -23,3 +23,12 @@ STORAGES = {
 
 # Os testes de login sem 2FA ficam como estavam; os de 2FA ligam a chave.
 MANIFOLD_REQUIRE_2FA = False
+
+# Contadores do limite de tentativas em memória; o conftest limpa o cache
+# antes de cada teste.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "manifold-tests",
+    }
+}

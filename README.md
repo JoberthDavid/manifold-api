@@ -12,6 +12,7 @@ Crie um `.env` a partir do `.env.example`. As mais importantes:
   python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
   ```
 - Dados de e-mail (`EMAIL_*`) e, para rotacionar credenciais no Railway, as variáveis `RAILWAY_*`.
+- Limite de tentativas (opcional): login, 2FA, convite e "esqueci a senha" respondem 429 com `Retry-After` acima do limite. Padrões: login 60/hora por IP e 10/hora por e-mail; 2FA 60/hora por IP; pedido de nova senha 10/hora por IP e 3/hora por e-mail; links de convite e de nova senha 30/hora por IP. Para mudar, `MANIFOLD_THROTTLE_LOGIN_IP`, `MANIFOLD_THROTTLE_LOGIN_EMAIL`, `MANIFOLD_THROTTLE_TWO_FACTOR_IP`, `MANIFOLD_THROTTLE_PASSWORD_RESET_IP`, `MANIFOLD_THROTTLE_PASSWORD_RESET_EMAIL` e `MANIFOLD_THROTTLE_ACCOUNT_LINK_IP` (formato `10/hour`, `5/minute`). Os contadores ficam no banco (tabela `manifold_cache`, criada pela migration). Em produção o IP vem do último endereço do `X-Forwarded-For`, o que o proxy acrescenta; `MANIFOLD_NUM_PROXIES` (padrão 1) diz quantos proxies há na frente.
 
 Os endereços dos serviços integrados não vêm do `.env`: ficam cadastrados no banco (integrações e endpoints técnicos). Veja `docs/integrations/MAN-INF-OPS-001-cadastro-servicos-manifold.md`.
 
@@ -50,9 +51,9 @@ pytest                                              # testes unitários
 RUN_EXTERNAL_INTEGRATION_TESTS=1 pytest -m integration  # chama o VGEO/DNIT real
 ```
 
-Os testes usam `config.settings.test`, com chaves de criptografia fictícias, e não precisam de `.env`. O `python manage.py test` também funciona, com `DJANGO_SETTINGS_MODULE=config.settings.test`.
+Os testes usam sempre `config.settings.test` (o `pyproject.toml` passa `--ds`, que vale mais que um `DJANGO_SETTINGS_MODULE` exportado no shell), com chaves de criptografia fictícias, e não precisam de `.env`. O `python manage.py test` também usa os settings de teste. Os testes não acessam a rede: o `conftest.py` reprova o teste que tentar chamar um host de fora (simule a resposta com `mock`); só os marcados com `integration` chamam serviços reais.
 
-O CI (`.github/workflows/ci.yml`) roda lint, `manage.py check`, verificação de migrations pendentes e testes unitários em Python 3.10 a cada push na `main` e em cada pull request. Os testes de integração rodam só sob demanda, pela aba Actions (Run workflow, marcando "Rodar também os testes de integração").
+O CI (`.github/workflows/ci.yml`) roda lint, `manage.py check`, verificação de migrations pendentes e testes unitários em Python 3.12 a cada push na `main` e em cada pull request. Os testes de integração rodam só sob demanda, pela aba Actions (Run workflow, marcando "Rodar também os testes de integração").
 
 ## Documentação
 

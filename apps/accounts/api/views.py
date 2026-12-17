@@ -8,6 +8,14 @@ from apps.accounts.authentication import (
     AuthenticationStatus,
 )
 
+from .throttling import (
+    AccountLinkIPThrottle,
+    LoginEmailThrottle,
+    LoginIPThrottle,
+    PasswordResetEmailThrottle,
+    PasswordResetIPThrottle,
+    TwoFactorIPThrottle,
+)
 from .serializers import (
     AuthenticationResponseSerializer,
     LoginSerializer,
@@ -55,6 +63,7 @@ class AuthenticationResponseMixin:
 
 class LoginView(AuthenticationResponseMixin, APIView):
     permission_classes = [AllowAny]
+    throttle_classes = [LoginIPThrottle, LoginEmailThrottle]
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
@@ -72,6 +81,7 @@ class LoginView(AuthenticationResponseMixin, APIView):
 
 class TwoFactorVerifyView(AuthenticationResponseMixin, APIView):
     permission_classes = [AllowAny]
+    throttle_classes = [TwoFactorIPThrottle]
 
     def post(self, request):
         serializer = TwoFactorVerifySerializer(data=request.data)
@@ -163,6 +173,7 @@ class InviteView(APIView):
 
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_classes = [AccountLinkIPThrottle]
 
     def get(self, request):
         try:
@@ -194,6 +205,7 @@ class PasswordResetRequestView(APIView):
 
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_classes = [PasswordResetIPThrottle, PasswordResetEmailThrottle]
 
     def post(self, request):
         email = request.data.get("email") if isinstance(request.data, dict) else ""
@@ -206,6 +218,7 @@ class PasswordResetRequestView(APIView):
 class PasswordResetConfirmView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_classes = [AccountLinkIPThrottle]
 
     def post(self, request):
         data = request.data if isinstance(request.data, dict) else {}

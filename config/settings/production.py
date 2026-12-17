@@ -31,6 +31,14 @@ ALLOWED_HOSTS = [*ALLOWED_HOSTS, "healthcheck.railway.app"]
 
 # O Railway termina o HTTPS e repassa o esquema original neste cabeçalho.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+# Um proxy na frente (Caddy ou a borda do Railway): o limite de tentativas
+# usa o último IP do X-Forwarded-For, o que o proxy acrescentou. Sem isso,
+# todos os clientes teriam o IP do proxy.
+REST_FRAMEWORK = {
+    **REST_FRAMEWORK,
+    "NUM_PROXIES": int(os.environ.get("MANIFOLD_NUM_PROXIES", "1")),
+}
 SECURE_SSL_REDIRECT = True
 SECURE_REDIRECT_EXEMPT = [r"^health/$"]
 SESSION_COOKIE_SECURE = True

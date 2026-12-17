@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "manifold-api"
 version = "0.1.0"
 description = "Central orchestration and administration API for the Manifold platform."
-requires-python = ">=3.10,<3.13"
+requires-python = ">=3.12,<3.14"
 dependencies = [
     "Django==5.2.20",
     "djangorestframework==3.18.3",
@@ -19,7 +19,7 @@ dependencies = [
     "gunicorn==23.0.0",
     "whitenoise==6.9.0",
     "dj-database-url==2.2.0",
-    "psycopg[binary]==3.2.1",
+    "psycopg[binary]==3.2.13",
 ]
 
 [tool.setuptools]
@@ -29,7 +29,7 @@ include-package-data = true
 include = ["apps*", "config*"]
 
 [tool.ruff]
-target-version = "py310"
+target-version = "py312"
 extend-exclude = ["**/migrations/**"]
 
 [tool.ruff.lint]
@@ -44,7 +44,10 @@ select = ["E4", "E7", "E9", "F"]
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings.test"
 python_files = ["test_*.py", "tests.py"]
-addopts = "-m 'not integration'"
+# --ds vale mais que a variável DJANGO_SETTINGS_MODULE do ambiente: os
+# testes usam sempre config.settings.test, mesmo num shell que exportou os
+# settings de desenvolvimento ou de produção.
+addopts = "--ds=config.settings.test -m 'not integration'"
 markers = [
     "integration: testes que chamam serviços externos reais (VGEO/DNIT). Rodam com `RUN_EXTERNAL_INTEGRATION_TESTS=1 pytest -m integration`.",
 ]

@@ -155,6 +155,31 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
     "apps.accounts.api.authentication.SessionAuthentication",
     ],
+    # Limite de tentativas nas rotas públicas de conta
+    # (apps/accounts/api/throttling.py). Acima do limite: 429 com
+    # Retry-After.
+    "DEFAULT_THROTTLE_RATES": {
+        "login_ip": os.environ.get("MANIFOLD_THROTTLE_LOGIN_IP", "60/hour"),
+        "login_email": os.environ.get("MANIFOLD_THROTTLE_LOGIN_EMAIL", "10/hour"),
+        "two_factor_ip": os.environ.get("MANIFOLD_THROTTLE_TWO_FACTOR_IP", "60/hour"),
+        "password_reset_ip": os.environ.get("MANIFOLD_THROTTLE_PASSWORD_RESET_IP", "10/hour"),
+        "password_reset_email": os.environ.get("MANIFOLD_THROTTLE_PASSWORD_RESET_EMAIL", "3/hour"),
+        "account_link_ip": os.environ.get("MANIFOLD_THROTTLE_ACCOUNT_LINK_IP", "30/hour"),
+    },
+    # Proxies na frente do manifold que acrescentam o IP do cliente ao
+    # X-Forwarded-For (Caddy na VPS, borda do Railway). 0 usa o
+    # REMOTE_ADDR; produção usa 1 (ver production.py).
+    "NUM_PROXIES": int(os.environ.get("MANIFOLD_NUM_PROXIES", "0")),
+}
+
+# Os contadores do limite de tentativas precisam ser os mesmos em todos os
+# workers do gunicorn: ficam no banco. A tabela é criada pela migration
+# accounts.0007 (createcachetable).
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "manifold_cache",
+    }
 }
 
 

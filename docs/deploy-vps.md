@@ -26,20 +26,20 @@ navegador ── https ──▶│ Caddy ─┬─ app.        → eng-app (arq
 
 ## 2. DNS
 
-Domínio: **orçamentoinfra.com.br**. Como tem acento, ele circula pela internet em **punycode**: `xn--oramentoinfra-jgb.com.br`. É essa forma que vai no `DOMAIN` do `.env`, porque é ela que o navegador manda e que o Let's Encrypt certifica. O navegador mostra o endereço com acento normalmente.
+Domínio: **orcamentoinfra.com.br** (`DOMAIN=orcamentoinfra.com.br` no `.env`). O app fica em `https://app.orcamentoinfra.com.br`, e o domínio puro e o `www` redirecionam para ele.
 
 No painel do domínio (no Registro.br: domínio › DNS › editar zona), crie registros **A** apontando para o IP da VPS:
 
 | Nome | Endereço |
 |---|---|
-| `app` | `https://app.orçamentoinfra.com.br` (o eng-app) |
+| `app` | `https://app.orcamentoinfra.com.br` (o eng-app) |
 | `manifold` | gateway e admin do manifold |
 | `pricebook` | admin do pricebook |
 | `composition` | composition-engine |
 | `budget` | admin do budget-engine |
 | `@` (domínio puro) e `www` | redirecionam para `app.` |
 
-Também serve um único registro curinga `*`, mais o `@`. O Caddy só consegue os certificados depois que o DNS responde com o IP da VPS. Para conferir, use `dig +short manifold.xn--oramentoinfra-jgb.com.br`.
+Também serve um único registro curinga `*`, mais o `@`. O Caddy só consegue os certificados depois que o DNS responde com o IP da VPS. Para conferir, use `dig +short manifold.orcamentoinfra.com.br`.
 
 ## 3. Repositórios
 
@@ -82,7 +82,7 @@ docker compose exec budget-engine python manage.py createsuperuser
 ## 6. Integrações e tokens
 
 ```bash
-D=xn--oramentoinfra-jgb.com.br
+D=orcamentoinfra.com.br
 docker compose exec \
   -e CONFIG_MANIFOLD_URL=https://manifold.$D \
   -e CONFIG_PRICEBOOK_URL=https://pricebook.$D \
@@ -94,6 +94,16 @@ docker compose exec \
 - No fim, o script mostra um token por serviço, **uma única vez**.
 - Coloque cada um no `.env`: `PRICEBOOK_MANIFOLD_TOKEN`, `COMPOSITION_MANIFOLD_TOKEN` e `BUDGET_MANIFOLD_TOKEN`.
 - Depois rode `docker compose up -d`. Ele recria só os serviços cujas variáveis mudaram.
+
+### Trocando do sslip.io para o domínio
+
+Para uma VPS que já está no ar com o sslip.io:
+
+1. Crie os registros DNS acima e espere o `dig +short manifold.orcamentoinfra.com.br` responder com o IP da VPS.
+2. No `.env`, troque `DOMAIN` para `orcamentoinfra.com.br` e o `DEFAULT_FROM_EMAIL` para o domínio.
+3. `docker compose up -d --build`: o Caddy pede os certificados novos, o eng-app é reconstruído com o endereço novo do manifold e os serviços passam a aceitar os hosts novos.
+4. Rode o passo 6 de novo, com `D=orcamentoinfra.com.br`, para o manifold apontar as integrações para os endereços novos. Os tokens continuam valendo, e o script não gera tokens novos para quem já tem.
+5. Abra `https://app.orcamentoinfra.com.br` e faça login de novo (a sessão do endereço antigo não vale no novo).
 
 ## 7. Dados
 

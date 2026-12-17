@@ -1,0 +1,66 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Início</a>
+  &rsaquo; <a href="{% url 'admin:integrations_environmentsettings_change' environment.pk %}">Ambiente</a>
+  &rsaquo; Sincronizar integrações
+</div>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+  {% if result %}
+    {% if result.run.success %}
+      {% if result.tokens %}
+        <p class="errornote">Tokens novos foram gerados para: <strong>{{ result.run.new_tokens_for|join:", " }}</strong>.
+          Eles aparecem só agora e não ficam gravados. Copie as linhas abaixo para o <code>.env</code> da VPS
+          (<code>PRICEBOOK_MANIFOLD_TOKEN</code>, <code>COMPOSITION_MANIFOLD_TOKEN</code>, <code>BUDGET_MANIFOLD_TOKEN</code>)
+          e rode <code>docker compose up -d</code>.</p>
+      {% else %}
+        <p>Nenhum token novo: todos os serviços mantêm o token atual. Nada a fazer na VPS.</p>
+      {% endif %}
+      <h2>Linhas para o .env de cada motor</h2>
+      <pre style="max-height: 360px; overflow: auto; padding: 10px;">{% for line in result.env %}{{ line }}
+{% endfor %}</pre>
+      <h2>Registro</h2>
+      <pre style="max-height: 480px; overflow: auto; padding: 10px;">{{ result.run.log }}</pre>
+    {% else %}
+      <p class="errornote">A sincronização falhou e nada foi alterado: {{ result.run.error }}</p>
+      {% if result.run.log %}<pre style="max-height: 480px; overflow: auto; padding: 10px;">{{ result.run.log }}</pre>{% endif %}
+    {% endif %}
+    <p><a class="button" href="{% url 'admin:integrations_environmentsyncrun_change' result.run.pk %}">Ver o registro desta execução</a></p>
+  {% else %}
+    <p>Cria o que falta e corrige o resto, como <code>scripts/configurar_ambiente_local.py</code>:</p>
+    <ol>
+      <li>chave de assinatura dos JWT, se não houver uma ativa;</li>
+      <li>integrações dos três motores, com as operações, escopos e endpoints técnicos;</li>
+      <li>os serviços consumidores e o que cada um pode chamar;</li>
+      <li>token só para o serviço que ainda não tiver um ativo (mostrado uma vez nesta tela).</li>
+    </ol>
+    <p>Pode rodar quantas vezes quiser. Se algo falhar no meio, nada é alterado.</p>
+    <table>
+      <tr><th>manifold-api</th><td><code>{{ environment.manifold_url }}</code></td></tr>
+      <tr><th>pricebook-engine</th><td><code>{{ environment.pricebook_url }}</code></td></tr>
+      <tr><th>composition-engine</th><td><code>{{ environment.composition_engine_url }}</code></td></tr>
+      <tr><th>budget-engine</th><td><code>{{ environment.budget_engine_url }}</code></td></tr>
+    </table>
+    <p><a href="{% url 'admin:integrations_environmentsettings_change' environment.pk %}">Alterar os endereços</a></p>
+    <form method="post">
+      {% csrf_token %}
+      <div class="submit-row">
+        <input type="submit" class="default" value="Sincronizar agora">
+      </div>
+    </form>
+  {% endif %}
+
+  {% if last_runs %}
+    <h2>Últimas execuções</h2>
+    <ul>
+      {% for run in last_runs %}
+        <li><a href="{% url 'admin:integrations_environmentsyncrun_change' run.pk %}">{{ run }}</a>{% if run.user %} · {{ run.user }}{% endif %}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+</div>
+{% endblock %}

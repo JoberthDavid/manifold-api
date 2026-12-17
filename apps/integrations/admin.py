@@ -1,12 +1,15 @@
 from django.contrib import admin, messages
-from django.shortcuts import get_object_or_404
+from django.core.exceptions import PermissionDenied
+from django.shortcuts import get_object_or_404, redirect
 from django.template.response import TemplateResponse
 from django.urls import path
 
 from apps.integrations import admin_operation
 from apps.integrations.admin_views import create_credential
-from apps.integrations.services import technical_endpoints
+from apps.integrations.services import environment_sync, technical_endpoints
 from apps.integrations.models import (
+    EnvironmentSettings,
+    EnvironmentSyncRun,
     Integration,
     IntegrationCredential,
     IntegrationOperation,
@@ -269,6 +272,79 @@ class IntegrationCredentialAdmin(admin.ModelAdmin):
     exclude = (
         "encrypted_value",
     )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+@admin.register(EnvironmentSettings)
+class EnvironmentSettingsAdmin(admin.ModelAdmin):
+    """Endereços dos serviços (uma linha) e o botão Sincronizar integrações.
+
+    A sincronização faz o mesmo que scripts/configurar_ambiente_local.py,
+    só para superusuário, com confirmação. Não há comando livre: o admin só
+    dispara esse processo, com os endereços gravados aqui.
+    """
+
+    fields = ("manifold_url", "pricebook_url", "composition_engine_url", "budget_engine_url", "updated_at")
+    readonly_fields = ("updated_at",)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def changelist_view(self, request, extra_context=None):
+        environment = environment_sync.current_settings(request.build_absolute_uri("/"))
+        return redirect("admin:integrations_environmentsettings_change", environment.pk)
+
+    def get_urls(self):
+        custom = [
+            path(
+                "sincronizar/",
+                self.admin_site.admin_view(self.sync_view),
+                name="integrations_environmentsettings_sync",
+            ),
+        ]
+        return custom + super().get_urls()
+
+    def sync_view(self, request):
+        if not request.user.is_superuser:
+            raise PermissionDenied("Só superusuário sincroniza as integrações.")
+        environment = environment_sync.current_settings(request.build_absolute_uri("/"))
+        result = None
+        if request.method == "POST":
+            result = environment_sync.synchronize(environment, user=request.user)
+            if result.run.success:
+                messages.success(request, "Integrações sincronizadas.")
+            else:
+                messages.error(request, f"A sincronização falhou e nada foi alterado: {result.run.error}")
+        context = {
+            **self.admin_site.each_context(request),
+            "title": "Sincronizar integrações",
+            "opts": self.model._meta,
+            "environment": environment,
+            "result": result,
+            "last_runs": EnvironmentSyncRun.objects.select_related("user")[:5],
+        }
+        response = TemplateResponse(request, "admin/integrations/environmentsettings/sync.html", context)
+        # Pode ter tokens: nada de cache no navegador ou em proxies.
+        response["Cache-Control"] = "no-store"
+        return response
+
+
+@admin.register(EnvironmentSyncRun)
+class EnvironmentSyncRunAdmin(admin.ModelAdmin):
+    list_display = ("started_at", "user", "success", "new_tokens_for")
+    list_filter = ("success",)
+    readonly_fields = ("started_at", "finished_at", "user", "success", "urls", "new_tokens_for", "error", "log")
+    fields = readonly_fields
 
     def has_add_permission(self, request):
         return False

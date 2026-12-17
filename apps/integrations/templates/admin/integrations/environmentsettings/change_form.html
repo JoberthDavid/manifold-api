@@ -1,0 +1,14 @@
+{% extends "admin/change_form.html" %}
+
+{% block object-tools-items %}
+  {% if request.user.is_superuser %}
+    <li><a href="{% url 'admin:integrations_environmentsettings_sync' %}">Sincronizar integrações</a></li>
+  {% endif %}
+  <li><a href="{% url 'admin:integrations_environmentsyncrun_changelist' %}">Execuções anteriores</a></li>
+  {{ block.super }}
+{% endblock %}
+
+{% block form_top %}
+  <p>Endereços públicos de cada serviço, sem barra no fim. A sincronização usa estes endereços como URL base das
+    integrações e nas linhas do <code>.env</code> de cada motor.</p>
+{% endblock %}

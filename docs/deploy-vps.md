@@ -81,6 +81,13 @@ docker compose exec budget-engine python manage.py createsuperuser
 
 ## 6. Integrações e tokens
 
+**Pelo admin (depois de criar o superusuário):** `https://manifold.<domínio>/admin/` › Integrações ›
+**Ambiente** › **Sincronizar integrações** › **Sincronizar agora**. Os endereços dos serviços vêm preenchidos
+pelo domínio e podem ser alterados na mesma tela. Use depois de cada `./atualizar.sh` que trouxer operações
+novas. Se sair um token novo, ele aparece só nessa tela: siga os passos abaixo para o `.env`.
+
+**Pelo terminal (o mesmo processo):**
+
 ```bash
 D=orcamentoinfra.com.br
 docker compose exec \

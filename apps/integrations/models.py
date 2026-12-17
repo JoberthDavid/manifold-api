@@ -1,5 +1,6 @@
 import uuid
 
+from django.conf import settings
 from django.db import models
 from django.utils.text import slugify
 
@@ -289,3 +290,71 @@ class IntegrationOperation(models.Model):
 
     def __str__(self):
         return f"{self.integration.name} — {self.name}"
+
+class EnvironmentSettings(models.Model):
+    """Endereços públicos dos serviços, usados ao sincronizar as integrações.
+
+    Uma linha só (pk 1). Sem ela, o admin cria a partir do endereço em que
+    o próprio admin foi aberto (manifold.<domínio> → pricebook.<domínio>...).
+    """
+
+    manifold_url = models.URLField("manifold-api", max_length=255)
+    pricebook_url = models.URLField("pricebook-engine", max_length=255)
+    composition_engine_url = models.URLField("composition-engine", max_length=255)
+    budget_engine_url = models.URLField("budget-engine", max_length=255)
+    updated_at = models.DateTimeField("Atualizado em", auto_now=True)
+
+    class Meta:
+        verbose_name = "Ambiente"
+        verbose_name_plural = "Ambiente (endereços e sincronização)"
+
+    def __str__(self):
+        return "Endereços dos serviços"
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        for name in ("manifold_url", "pricebook_url", "composition_engine_url", "budget_engine_url"):
+            setattr(self, name, (getattr(self, name) or "").strip().rstrip("/"))
+        super().save(*args, **kwargs)
+
+    def urls(self):
+        from apps.integrations.environment_setup import EnvironmentUrls
+
+        return EnvironmentUrls(
+            manifold=self.manifold_url,
+            pricebook=self.pricebook_url,
+            composition_engine=self.composition_engine_url,
+            budget_engine=self.budget_engine_url,
+        )
+
+
+class EnvironmentSyncRun(models.Model):
+    """Uma execução da sincronização das integrações (sem tokens)."""
+
+    started_at = models.DateTimeField("Início", auto_now_add=True)
+    finished_at = models.DateTimeField("Fim", null=True, blank=True)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="Usuário",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    success = models.BooleanField("Concluída", default=False)
+    urls = models.JSONField("Endereços usados", default=dict)
+    new_tokens_for = models.JSONField(
+        "Tokens gerados para",
+        default=list,
+        help_text="Serviços que ganharam token nesta execução. O token em si não é gravado.",
+    )
+    log = models.TextField("Registro", blank=True, default="")
+    error = models.TextField("Erro", blank=True, default="")
+
+    class Meta:
+        verbose_name = "Sincronização de integrações"
+        verbose_name_plural = "Sincronizações de integrações"
+        ordering = ["-started_at"]
+
+    def __str__(self):
+        return f"{self.started_at:%d/%m/%Y %H:%M} - {'concluída' if self.success else 'com erro'}"

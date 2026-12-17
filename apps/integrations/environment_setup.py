@@ -431,6 +431,17 @@ INTEGRATIONS = [
                 "schema": {"path": same_names("budget_id"), "query": same_names("refresh")},
             },
             {
+                "slug": "detalhar-transporte-composicao",
+                "name": "Detalhar o transporte de uma composição do orçamento",
+                "method": "GET",
+                "path": "/budgets/{budget_id}/transports/compositions/{composition_id}",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {
+                    "path": same_names("budget_id", "composition_id"),
+                    "query": same_names("service_id", "reference_base_date"),
+                },
+            },
+            {
                 "slug": "atualizar-modo-transporte",
                 "name": "Atualizar modo de transporte do orçamento",
                 "method": "PATCH",

@@ -97,6 +97,11 @@ SERVICE_GROUP_FIELDS = ("code", "description", "position")
 WORK_PLAN_FIELDS = ("name", "start_date", "end_date", "mode", "source_plan_id")
 SCHEDULE_FIELDS = ("duration_months", "start_month", "distributions")
 INPUT_VALUE_FIELDS = ("code", "group", "classification", "value", "description", "unit", "justification")
+# Cotações: o insumo novo e os valores (equipamento: produtivo e improdutivo).
+SUBSTITUTION_FIELDS = (
+    "code", "description", "value", "productive_value", "unproductive_value",
+    "supplier", "quoted_at", "source_document", "justification",
+)
 # fit_applies (UC9): a composição recebe o FIT do orçamento.
 BUDGET_COMPOSITION_FIELDS = ("composition_id", "reference_base_date", "factor", "budget_bdi_id", "fit_applies")
 QUOTATION_FIELDS = (
@@ -566,6 +571,43 @@ INTEGRATIONS = [
                 "path": "/input-values/{input_value_id}",
                 "scopes": ["budgets:budgets:update"],
                 "schema": {"path": same_names("input_value_id")},
+            },
+            # Cotações: insumo novo que substitui item do SICRO no orçamento.
+            {
+                "slug": "listar-substituicoes-insumo",
+                "name": "Listar cotações que substituem insumos do orçamento",
+                "method": "GET",
+                "path": "/budgets/{budget_id}/input-substitutions",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"path": same_names("budget_id"), "query": same_names("group")},
+            },
+            {
+                "slug": "criar-substituicao-insumo",
+                "name": "Criar cotação que substitui insumo do orçamento",
+                "method": "POST",
+                "path": "/budgets/{budget_id}/input-substitutions",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {
+                    "path": same_names("budget_id"),
+                    "body": same_names("group", "sicro_code", "sicro_description", "sicro_unit",
+                                       *SUBSTITUTION_FIELDS),
+                },
+            },
+            {
+                "slug": "atualizar-substituicao-insumo",
+                "name": "Alterar cotação que substitui insumo do orçamento",
+                "method": "PATCH",
+                "path": "/input-substitutions/{substitution_id}",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("substitution_id"), "body": same_names(*SUBSTITUTION_FIELDS)},
+            },
+            {
+                "slug": "excluir-substituicao-insumo",
+                "name": "Excluir cotação que substitui insumo do orçamento",
+                "method": "DELETE",
+                "path": "/input-substitutions/{substitution_id}",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("substitution_id")},
             },
             # 13, passo 2: estruturas de composição do orçamento.
             {

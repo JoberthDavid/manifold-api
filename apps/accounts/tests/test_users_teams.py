@@ -127,6 +127,11 @@ class UserGroupsSyncTests(TestCase):
                      "excluir-valor-insumo"):
             self.assertNotIn(f"budget-engine/{slug}", ops(rev))
             self.assertIn(f"budget-engine/{slug}", ops(orc))
+        # Cotações que substituem insumos: Revisor consulta, só o Orçamentista grava.
+        self.assertIn("budget-engine/listar-substituicoes-insumo", ops(rev))
+        for slug in ("criar-substituicao-insumo", "atualizar-substituicao-insumo", "excluir-substituicao-insumo"):
+            self.assertNotIn(f"budget-engine/{slug}", ops(rev))
+            self.assertIn(f"budget-engine/{slug}", ops(orc))
         # Estruturas de composição do orçamento (13, passo 2).
         for slug in ("listar-estruturas-composicao", "consultar-estrutura-composicao"):
             self.assertIn(f"budget-engine/{slug}", ops(rev))

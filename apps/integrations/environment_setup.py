@@ -589,7 +589,7 @@ INTEGRATIONS = [
                 "scopes": ["budgets:budgets:update"],
                 "schema": {
                     "path": same_names("budget_id"),
-                    "body": same_names("group", "sicro_code", "sicro_description", "sicro_unit",
+                    "body": same_names("group", "source", "sicro_code", "sicro_description", "sicro_unit",
                                        *SUBSTITUTION_FIELDS),
                 },
             },

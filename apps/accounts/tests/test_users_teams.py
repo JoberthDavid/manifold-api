@@ -113,6 +113,14 @@ class UserGroupsSyncTests(TestCase):
         self.assertNotIn("budget-engine/gravar-fit-orcamento", ops(rev))
         self.assertIn("budget-engine/gravar-fit-orcamento", ops(orc))
         self.assertNotIn("budget-engine/gravar-fit-orcamento", ops(cot))
+        # Planos de trabalho e grupos (UC12): Revisor consulta, só o Orçamentista grava.
+        for slug in ("listar-planos-trabalho", "consultar-plano-trabalho", "calcular-plano-trabalho",
+                     "consultar-cronograma-plano-trabalho"):
+            self.assertIn(f"budget-engine/{slug}", ops(rev))
+        for slug in ("criar-plano-trabalho", "gravar-medicoes-plano-trabalho", "gravar-cronograma-plano-trabalho",
+                     "criar-grupo-servicos"):
+            self.assertNotIn(f"budget-engine/{slug}", ops(rev))
+            self.assertIn(f"budget-engine/{slug}", ops(orc))
 
         GroupTechnicalEndpoint.objects.filter(group=rev, endpoint__path__endswith="/calcular-orcamento/").delete()
         configure(EnvironmentUrls.from_env({}), log=lambda line: None)

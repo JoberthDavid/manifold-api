@@ -89,8 +89,13 @@ def same_names(*names):
 PROJECT_FIELDS = ("code", "description", "team_id")
 BUDGET_FIELDS = (
     "description", "source_file_uf", "methodology", "type_system", "monetary_base_date", "status", "domains",
+    "quantity_source",
 )  # fmt: skip
-SERVICE_FIELDS = ("code", "description", "unit", "quantity")
+SERVICE_FIELDS = ("code", "description", "unit", "quantity", "group_id")
+# UC12: grupos da estrutura do orçamento e planos de trabalho.
+SERVICE_GROUP_FIELDS = ("code", "description", "position")
+WORK_PLAN_FIELDS = ("name", "start_date", "end_date", "mode", "source_plan_id")
+SCHEDULE_FIELDS = ("duration_months", "start_month", "distributions")
 # fit_applies (UC9): a composição recebe o FIT do orçamento.
 BUDGET_COMPOSITION_FIELDS = ("composition_id", "reference_base_date", "factor", "budget_bdi_id", "fit_applies")
 QUOTATION_FIELDS = (
@@ -416,6 +421,114 @@ INTEGRATIONS = [
                     "path": same_names("budget_id"),
                     "query": same_names("group", "a_limit", "b_limit", "refresh"),
                 },
+            },
+            # Planos de trabalho (UC12): camada de quantidades sobre a estrutura
+            # do orçamento (grupos, serviços e composições), com cálculo e
+            # cronograma 1:1 por plano. Com quantity_source=WORK_PLANS a
+            # quantidade do orçamento é a soma dos planos.
+            {
+                "slug": "criar-grupo-servicos",
+                "name": "Criar grupo de serviços",
+                "method": "POST",
+                "path": "/budgets/{budget_id}/service-groups",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("budget_id"), "body": same_names(*SERVICE_GROUP_FIELDS)},
+            },
+            {
+                "slug": "atualizar-grupo-servicos",
+                "name": "Atualizar grupo de serviços",
+                "method": "PATCH",
+                "path": "/service-groups/{group_id}",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("group_id"), "body": same_names(*SERVICE_GROUP_FIELDS)},
+            },
+            {
+                "slug": "excluir-grupo-servicos",
+                "name": "Excluir grupo de serviços",
+                "method": "DELETE",
+                "path": "/service-groups/{group_id}",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("group_id")},
+            },
+            {
+                "slug": "listar-planos-trabalho",
+                "name": "Listar planos de trabalho do orçamento",
+                "method": "GET",
+                "path": "/budgets/{budget_id}/work-plans",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"path": same_names("budget_id")},
+            },
+            {
+                "slug": "criar-plano-trabalho",
+                "name": "Criar plano de trabalho",
+                "method": "POST",
+                "path": "/budgets/{budget_id}/work-plans",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("budget_id"), "body": same_names(*WORK_PLAN_FIELDS)},
+            },
+            {
+                "slug": "consultar-plano-trabalho",
+                "name": "Consultar plano de trabalho",
+                "method": "GET",
+                "path": "/work-plans/{plan_id}",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"path": same_names("plan_id")},
+            },
+            {
+                "slug": "atualizar-plano-trabalho",
+                "name": "Atualizar plano de trabalho",
+                "method": "PATCH",
+                "path": "/work-plans/{plan_id}",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("plan_id"), "body": same_names(*WORK_PLAN_FIELDS)},
+            },
+            {
+                "slug": "excluir-plano-trabalho",
+                "name": "Excluir plano de trabalho",
+                "method": "DELETE",
+                "path": "/work-plans/{plan_id}",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("plan_id")},
+            },
+            {
+                "slug": "gravar-medicoes-plano-trabalho",
+                "name": "Gravar medições do plano de trabalho",
+                "method": "PUT",
+                "path": "/work-plans/{plan_id}/services",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("plan_id"), "body": same_names("services")},
+            },
+            {
+                "slug": "calcular-plano-trabalho",
+                "name": "Calcular plano de trabalho",
+                "method": "GET",
+                "path": "/work-plans/{plan_id}/calculation",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"path": same_names("plan_id")},
+            },
+            {
+                "slug": "consultar-cronograma-plano-trabalho",
+                "name": "Consultar cronograma do plano de trabalho",
+                "method": "GET",
+                "path": "/work-plans/{plan_id}/schedule",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"path": same_names("plan_id")},
+            },
+            {
+                "slug": "gravar-cronograma-plano-trabalho",
+                "name": "Gravar cronograma do plano de trabalho",
+                "method": "PUT",
+                "path": "/work-plans/{plan_id}/schedule",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("plan_id"), "body": same_names(*SCHEDULE_FIELDS)},
+            },
+            {
+                "slug": "excluir-cronograma-plano-trabalho",
+                "name": "Excluir cronograma do plano de trabalho",
+                "method": "DELETE",
+                "path": "/work-plans/{plan_id}/schedule",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("plan_id")},
             },
             # Cronograma físico-financeiro (UC6): valores sobre o preço com BDI.
             {

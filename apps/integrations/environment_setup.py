@@ -680,6 +680,26 @@ INTEGRATIONS = [
                 "scopes": ["budgets:budgets:update"],
                 "schema": {"path": same_names("own_item_id")},
             },
+            # Composição própria (UC-19, passo 2): cabeçalho e itens.
+            {
+                "slug": "consultar-estrutura-composicao-propria",
+                "name": "Consultar estrutura da composição própria",
+                "method": "GET",
+                "path": "/own-items/{own_item_id}/structure",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"path": same_names("own_item_id")},
+            },
+            {
+                "slug": "gravar-estrutura-composicao-propria",
+                "name": "Gravar estrutura da composição própria",
+                "method": "PUT",
+                "path": "/own-items/{own_item_id}/structure",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {
+                    "path": same_names("own_item_id"),
+                    "body": same_names("production", "fic", "composition_group", "items"),
+                },
+            },
             {
                 "slug": "listar-precos-itens-proprios",
                 "name": "Listar preços dos itens próprios do projeto",

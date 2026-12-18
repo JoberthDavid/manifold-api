@@ -133,6 +133,12 @@ class UserGroupsSyncTests(TestCase):
         for slug in ("copiar-estrutura-composicao", "gravar-estrutura-composicao", "excluir-estrutura-composicao"):
             self.assertNotIn(f"budget-engine/{slug}", ops(rev))
             self.assertIn(f"budget-engine/{slug}", ops(orc))
+        # Finalização (13, passo 3): o Revisor consulta, não finaliza nem reabre.
+        for slug in ("consultar-finalizacao-orcamento", "consultar-dados-calculo-orcamento"):
+            self.assertIn(f"budget-engine/{slug}", ops(rev))
+        for slug in ("finalizar-orcamento", "reabrir-orcamento"):
+            self.assertNotIn(f"budget-engine/{slug}", ops(rev))
+            self.assertIn(f"budget-engine/{slug}", ops(orc))
 
         GroupTechnicalEndpoint.objects.filter(group=rev, endpoint__path__endswith="/calcular-orcamento/").delete()
         configure(EnvironmentUrls.from_env({}), log=lambda line: None)

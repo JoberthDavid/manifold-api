@@ -91,7 +91,8 @@ BUDGET_FIELDS = (
     "description", "source_file_uf", "methodology", "type_system", "monetary_base_date", "status", "domains",
 )  # fmt: skip
 SERVICE_FIELDS = ("code", "description", "unit", "quantity")
-BUDGET_COMPOSITION_FIELDS = ("composition_id", "reference_base_date", "factor", "budget_bdi_id")
+# fit_applies (UC9): a composição recebe o FIT do orçamento.
+BUDGET_COMPOSITION_FIELDS = ("composition_id", "reference_base_date", "factor", "budget_bdi_id", "fit_applies")
 QUOTATION_FIELDS = (
     "supplier_location_id", "material_code", "quoted_at", "valid_until", "unit_price", "unit", "status",
     "source_document", "notes", "adjustment_index_id", "unit_conversion_factor",
@@ -515,8 +516,9 @@ INTEGRATIONS = [
                 "scopes": ["budgets:budgets:update"],
                 "schema": {"path": same_names("budget_id")},
             },
-            # FIT (UC9): trechos com VMD, centros urbanos e serviços sujeitos;
-            # o budget-engine calcula o FIT e o repassa ao cálculo.
+            # FIT (UC9): método, trechos com VMD e centros urbanos; o
+            # budget-engine calcula o FIT e o repassa às composições marcadas
+            # (fit_applies em atualizar-composicao-orcamento).
             {
                 "slug": "consultar-fit-orcamento",
                 "name": "Consultar FIT do orçamento",
@@ -534,8 +536,7 @@ INTEGRATIONS = [
                 "schema": {
                     "path": same_names("budget_id"),
                     "body": same_names(
-                        "method", "base_year", "target_year", "growth_rate", "all_services", "service_ids",
-                        "stretches", "urban_centers",
+                        "method", "base_year", "target_year", "growth_rate", "stretches", "urban_centers",
                     ),
                 },
             },

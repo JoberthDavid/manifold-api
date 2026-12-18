@@ -965,6 +965,11 @@ INTEGRATIONS = [
                         "destination_latitude",
                         "destination_longitude",
                         "route_factor",
+                        # Composição de transporte dos asfálticos por via.
+                        "transport_ln",
+                        "transport_rp",
+                        "transport_pv",
+                        "transport_fo",
                     ),
                 },
             },

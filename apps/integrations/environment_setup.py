@@ -159,8 +159,8 @@ INTEGRATIONS = [
                 "schema": {
                     "path": {"composition_code": "composition_code"},
                     "query": CALCULATION_CONTEXT,
-                    # 13, passo 1: valores de insumo do orçamento.
-                    "body": same_names("input_values"),
+                    # 13, passos 1 e 2: valores de insumo e estruturas do orçamento.
+                    "body": same_names("input_values", "compositions"),
                 },
             },
             {
@@ -172,8 +172,8 @@ INTEGRATIONS = [
                 "schema": {
                     "path": {"composition_code": "composition_code"},
                     "query": CALCULATION_CONTEXT,
-                    # 13, passo 1: valores de insumo do orçamento.
-                    "body": same_names("input_values"),
+                    # 13, passos 1 e 2: valores de insumo e estruturas do orçamento.
+                    "body": same_names("input_values", "compositions"),
                 },
             },
             # Insumos explodidos e valorizados (UC7): a curva ABC de insumos
@@ -187,8 +187,8 @@ INTEGRATIONS = [
                 "schema": {
                     "path": {"composition_code": "composition_code"},
                     "query": CALCULATION_CONTEXT,
-                    # 13, passo 1: valores de insumo do orçamento.
-                    "body": same_names("input_values"),
+                    # 13, passos 1 e 2: valores de insumo e estruturas do orçamento.
+                    "body": same_names("input_values", "compositions"),
                 },
             },
             {
@@ -552,6 +552,53 @@ INTEGRATIONS = [
                 "path": "/input-values/{input_value_id}",
                 "scopes": ["budgets:budgets:update"],
                 "schema": {"path": same_names("input_value_id")},
+            },
+            # 13, passo 2: estruturas de composição do orçamento.
+            {
+                "slug": "listar-estruturas-composicao",
+                "name": "Listar estruturas de composição do orçamento",
+                "method": "GET",
+                "path": "/budgets/{budget_id}/composition-structures",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"path": same_names("budget_id")},
+            },
+            {
+                "slug": "copiar-estrutura-composicao",
+                "name": "Copiar estrutura de composição do SICRO para o orçamento",
+                "method": "POST",
+                "path": "/budgets/{budget_id}/composition-structures",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {
+                    "path": same_names("budget_id"),
+                    "body": same_names("code", "reference_base_date", "justification"),
+                },
+            },
+            {
+                "slug": "consultar-estrutura-composicao",
+                "name": "Consultar estrutura de composição do orçamento",
+                "method": "GET",
+                "path": "/composition-structures/{structure_id}",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"path": same_names("structure_id")},
+            },
+            {
+                "slug": "gravar-estrutura-composicao",
+                "name": "Gravar estrutura de composição do orçamento",
+                "method": "PUT",
+                "path": "/composition-structures/{structure_id}",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {
+                    "path": same_names("structure_id"),
+                    "body": same_names("production", "fic", "justification", "items"),
+                },
+            },
+            {
+                "slug": "excluir-estrutura-composicao",
+                "name": "Excluir estrutura de composição do orçamento",
+                "method": "DELETE",
+                "path": "/composition-structures/{structure_id}",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("structure_id")},
             },
             {
                 "slug": "gravar-medicoes-plano-trabalho",
@@ -1221,6 +1268,8 @@ SERVICES = {
             ("pricebook-engine", "buscar-valores-indices"),
             # Frete da cotação posta na obra (UC-8b).
             ("pricebook-engine", "buscar-massas-unitarias"),
+            # Cópia da estrutura de composição para o orçamento (13, passo 2).
+            ("pricebook-engine", "buscar-composicoes"),
             # Materiais asfálticos (UC-11).
             ("pricebook-engine", "buscar-origens-asfalticas"),
             ("pricebook-engine", "buscar-materiais-asfalticos-sicro"),

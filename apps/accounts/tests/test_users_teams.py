@@ -127,6 +127,12 @@ class UserGroupsSyncTests(TestCase):
                      "excluir-valor-insumo"):
             self.assertNotIn(f"budget-engine/{slug}", ops(rev))
             self.assertIn(f"budget-engine/{slug}", ops(orc))
+        # Estruturas de composição do orçamento (13, passo 2).
+        for slug in ("listar-estruturas-composicao", "consultar-estrutura-composicao"):
+            self.assertIn(f"budget-engine/{slug}", ops(rev))
+        for slug in ("copiar-estrutura-composicao", "gravar-estrutura-composicao", "excluir-estrutura-composicao"):
+            self.assertNotIn(f"budget-engine/{slug}", ops(rev))
+            self.assertIn(f"budget-engine/{slug}", ops(orc))
 
         GroupTechnicalEndpoint.objects.filter(group=rev, endpoint__path__endswith="/calcular-orcamento/").delete()
         configure(EnvironmentUrls.from_env({}), log=lambda line: None)

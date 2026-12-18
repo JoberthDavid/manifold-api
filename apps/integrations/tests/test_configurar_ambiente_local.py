@@ -34,7 +34,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
                 ("budget-engine", AuthenticationType.MANIFOLD_JWT),
             },
         )
-        self.assertEqual(IntegrationOperation.objects.count(), 118)
+        self.assertEqual(IntegrationOperation.objects.count(), 127)
         bdi = IntegrationOperation.objects.get(slug="atualizar-bdi")
         self.assertEqual(bdi.integration.slug, "budget-engine")
         self.assertEqual((bdi.http_method, bdi.path), ("PUT", "/bdi/{bdi_id}"))
@@ -112,6 +112,14 @@ class ConfigureLocalEnvironmentTests(TestCase):
         freight = IntegrationOperation.objects.get(slug="atualizar-frete-cotacao-orcamento")
         self.assertEqual((freight.http_method, freight.path), ("PATCH", "/budgets/{budget_id}/quotations/{link_id}"))
         self.assertEqual(set(freight.request_schema["body"]), {"destination", "km"})
+        own_price = IntegrationOperation.objects.get(slug="gravar-preco-item-proprio")
+        self.assertEqual(
+            (own_price.http_method, own_price.path),
+            ("PUT", "/projects/{project_id}/own-item-prices/{own_item_id}"),
+        )
+        self.assertIn("productive_value", own_price.request_schema["body"])
+        create_own = IntegrationOperation.objects.get(slug="criar-item-proprio")
+        self.assertEqual(create_own.request_schema["authentication"]["scopes"], ["budgets:budgets:update"])
         asphalt = IntegrationOperation.objects.get(slug="atualizar-materiais-asfalticos")
         self.assertTrue(
             {"destination_latitude", "destination_longitude", "route_factor"} <= set(asphalt.request_schema["body"])
@@ -219,8 +227,8 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual(tokens_again, {})
         self.assertIn("mantenha o token atual", output_again)
         self.assertEqual(JwtSigningKey.objects.count(), 1)
-        self.assertEqual(IntegrationOperation.objects.count(), 118)
-        self.assertEqual(TechnicalEndpoint.objects.count(), 118)
+        self.assertEqual(IntegrationOperation.objects.count(), 127)
+        self.assertEqual(TechnicalEndpoint.objects.count(), 127)
         self.assertEqual(ServiceCredential.objects.count(), 3)
         self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 18)
 

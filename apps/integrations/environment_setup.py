@@ -625,6 +625,90 @@ INTEGRATIONS = [
                 "scopes": ["budgets:budgets:update"],
                 "schema": {"path": same_names("budget_id")},
             },
+            # UC-19: itens próprios (fora do SICRO), no domínio do usuário
+            # ou da equipe, e o preço deles em cada projeto.
+            {
+                "slug": "listar-itens-proprios",
+                "name": "Listar itens próprios",
+                "method": "GET",
+                "path": "/own-items",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"query": same_names("kind", "search", "active", "team_id", "project_id")},
+            },
+            {
+                "slug": "sugerir-codigo-item-proprio",
+                "name": "Sugerir código de item próprio",
+                "method": "GET",
+                "path": "/own-items/next-code",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"query": same_names("kind", "team_id")},
+            },
+            {
+                "slug": "criar-item-proprio",
+                "name": "Criar item próprio",
+                "method": "POST",
+                "path": "/own-items",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {
+                    "body": same_names("kind", "code", "description", "unit", "unit_mass", "team_id", "active"),
+                },
+            },
+            {
+                "slug": "consultar-item-proprio",
+                "name": "Consultar item próprio",
+                "method": "GET",
+                "path": "/own-items/{own_item_id}",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"path": same_names("own_item_id")},
+            },
+            {
+                "slug": "atualizar-item-proprio",
+                "name": "Alterar item próprio",
+                "method": "PATCH",
+                "path": "/own-items/{own_item_id}",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {
+                    "path": same_names("own_item_id"),
+                    "body": same_names("code", "description", "unit", "unit_mass", "active"),
+                },
+            },
+            {
+                "slug": "excluir-item-proprio",
+                "name": "Excluir item próprio",
+                "method": "DELETE",
+                "path": "/own-items/{own_item_id}",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("own_item_id")},
+            },
+            {
+                "slug": "listar-precos-itens-proprios",
+                "name": "Listar preços dos itens próprios do projeto",
+                "method": "GET",
+                "path": "/projects/{project_id}/own-item-prices",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"path": same_names("project_id")},
+            },
+            {
+                "slug": "gravar-preco-item-proprio",
+                "name": "Gravar preço de item próprio no projeto",
+                "method": "PUT",
+                "path": "/projects/{project_id}/own-item-prices/{own_item_id}",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {
+                    "path": same_names("project_id", "own_item_id"),
+                    "body": same_names(
+                        "price_date", "adjustment_index_id", "value", "productive_value", "unproductive_value", "source"
+                    ),
+                },
+            },
+            {
+                "slug": "excluir-preco-item-proprio",
+                "name": "Excluir preço de item próprio no projeto",
+                "method": "DELETE",
+                "path": "/projects/{project_id}/own-item-prices/{own_item_id}",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("project_id", "own_item_id")},
+            },
             {
                 "slug": "consultar-dados-calculo-orcamento",
                 "name": "Consultar valores de insumo e estruturas do orçamento para o cálculo",

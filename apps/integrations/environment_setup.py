@@ -209,6 +209,20 @@ INTEGRATIONS = [
                 "scopes": ["composition:explosion"],
                 "schema": {"path": {"composition_code": "composition_code"}, "query": COMPOSITION_CONTEXT},
             },
+            # UC-19, passo 3: os mesmos fatores com as estruturas do orçamento
+            # (composições próprias e estruturas alteradas) no corpo.
+            {
+                "slug": "fatores-transporte-composicao-orcamento",
+                "name": "Fatores de transporte da composição com as estruturas do orçamento",
+                "method": "POST",
+                "path": "/compositions/{composition_code}/transports",
+                "scopes": ["composition:explosion"],
+                "schema": {
+                    "path": {"composition_code": "composition_code"},
+                    "query": COMPOSITION_CONTEXT,
+                    "body": same_names("compositions"),
+                },
+            },
         ],
     },
     {
@@ -1406,6 +1420,7 @@ SERVICES = {
             ("composition-engine", "calcular-composicao"),
             ("composition-engine", "valorizar-insumos-composicao"),
             ("composition-engine", "fatores-transporte-composicao"),
+            ("composition-engine", "fatores-transporte-composicao-orcamento"),
             ("pricebook-engine", "listar-estacoes-pluviometricas"),
             ("pricebook-engine", "buscar-valores-monetarios"),
             ("pricebook-engine", "listar-indices-reajustamento"),

@@ -131,6 +131,9 @@ COMPOSITION_CONTEXT = {
     name: name
     for name in ("source_file_uf", "type_system", "methodology", "monetary_base_date", "reference_base_date")
 }
+# As operações de cálculo também recebem o FIT (UC9), fração aplicada sobre o
+# custo de execução de cada nó da árvore.
+CALCULATION_CONTEXT = {**COMPOSITION_CONTEXT, "fit_percentage": "fit_percentage"}
 
 INTEGRATIONS = [
     {
@@ -146,7 +149,7 @@ INTEGRATIONS = [
                 "method": "POST",
                 "path": "/compositions/{composition_code}/calculate",
                 "scopes": ["composition:calculate"],
-                "schema": {"path": {"composition_code": "composition_code"}, "query": COMPOSITION_CONTEXT},
+                "schema": {"path": {"composition_code": "composition_code"}, "query": CALCULATION_CONTEXT},
             },
             {
                 "slug": "calcular-detalhe-composicao",
@@ -154,7 +157,7 @@ INTEGRATIONS = [
                 "method": "POST",
                 "path": "/compositions/{composition_code}/calculate-detail",
                 "scopes": ["composition:calculate"],
-                "schema": {"path": {"composition_code": "composition_code"}, "query": COMPOSITION_CONTEXT},
+                "schema": {"path": {"composition_code": "composition_code"}, "query": CALCULATION_CONTEXT},
             },
             # Insumos explodidos e valorizados (UC7): a curva ABC de insumos
             # do budget-engine chama esta operação para cada composição.
@@ -164,7 +167,7 @@ INTEGRATIONS = [
                 "method": "POST",
                 "path": "/compositions/{composition_code}/inputs",
                 "scopes": ["composition:calculate"],
-                "schema": {"path": {"composition_code": "composition_code"}, "query": COMPOSITION_CONTEXT},
+                "schema": {"path": {"composition_code": "composition_code"}, "query": CALCULATION_CONTEXT},
             },
             {
                 "slug": "explodir-composicao",
@@ -511,6 +514,30 @@ INTEGRATIONS = [
                 "path": "/budgets/{budget_id}/transports/services",
                 "scopes": ["budgets:budgets:update"],
                 "schema": {"path": same_names("budget_id")},
+            },
+            # FIT (UC9): trechos com VMD, centros urbanos e serviços sujeitos;
+            # o budget-engine calcula o FIT e o repassa ao cálculo.
+            {
+                "slug": "consultar-fit-orcamento",
+                "name": "Consultar FIT do orçamento",
+                "method": "GET",
+                "path": "/budgets/{budget_id}/fit",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"path": same_names("budget_id")},
+            },
+            {
+                "slug": "gravar-fit-orcamento",
+                "name": "Gravar FIT do orçamento",
+                "method": "PUT",
+                "path": "/budgets/{budget_id}/fit",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {
+                    "path": same_names("budget_id"),
+                    "body": same_names(
+                        "method", "base_year", "target_year", "growth_rate", "all_services", "service_ids",
+                        "stretches", "urban_centers",
+                    ),
+                },
             },
             # Mobilização e desmobilização de equipamentos (UC16): rota da
             # base até a obra e, por equipamento, quantidade, modo e

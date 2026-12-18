@@ -121,6 +121,12 @@ class UserGroupsSyncTests(TestCase):
                      "criar-grupo-servicos"):
             self.assertNotIn(f"budget-engine/{slug}", ops(rev))
             self.assertIn(f"budget-engine/{slug}", ops(orc))
+        # Valores de insumo do orçamento (13, passo 1): Revisor consulta, só o Orçamentista grava.
+        self.assertIn("budget-engine/listar-valores-insumo", ops(rev))
+        for slug in ("criar-valor-insumo", "adotar-cotacao-valor-insumo", "atualizar-valor-insumo",
+                     "excluir-valor-insumo"):
+            self.assertNotIn(f"budget-engine/{slug}", ops(rev))
+            self.assertIn(f"budget-engine/{slug}", ops(orc))
 
         GroupTechnicalEndpoint.objects.filter(group=rev, endpoint__path__endswith="/calcular-orcamento/").delete()
         configure(EnvironmentUrls.from_env({}), log=lambda line: None)

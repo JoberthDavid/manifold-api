@@ -96,6 +96,7 @@ SERVICE_FIELDS = ("code", "description", "unit", "quantity", "group_id")
 SERVICE_GROUP_FIELDS = ("code", "description", "position")
 WORK_PLAN_FIELDS = ("name", "start_date", "end_date", "mode", "source_plan_id")
 SCHEDULE_FIELDS = ("duration_months", "start_month", "distributions")
+INPUT_VALUE_FIELDS = ("code", "group", "classification", "value", "description", "unit", "justification")
 # fit_applies (UC9): a composição recebe o FIT do orçamento.
 BUDGET_COMPOSITION_FIELDS = ("composition_id", "reference_base_date", "factor", "budget_bdi_id", "fit_applies")
 QUOTATION_FIELDS = (
@@ -155,7 +156,12 @@ INTEGRATIONS = [
                 "method": "POST",
                 "path": "/compositions/{composition_code}/calculate",
                 "scopes": ["composition:calculate"],
-                "schema": {"path": {"composition_code": "composition_code"}, "query": CALCULATION_CONTEXT},
+                "schema": {
+                    "path": {"composition_code": "composition_code"},
+                    "query": CALCULATION_CONTEXT,
+                    # 13, passo 1: valores de insumo do orçamento.
+                    "body": same_names("input_values"),
+                },
             },
             {
                 "slug": "calcular-detalhe-composicao",
@@ -163,7 +169,12 @@ INTEGRATIONS = [
                 "method": "POST",
                 "path": "/compositions/{composition_code}/calculate-detail",
                 "scopes": ["composition:calculate"],
-                "schema": {"path": {"composition_code": "composition_code"}, "query": CALCULATION_CONTEXT},
+                "schema": {
+                    "path": {"composition_code": "composition_code"},
+                    "query": CALCULATION_CONTEXT,
+                    # 13, passo 1: valores de insumo do orçamento.
+                    "body": same_names("input_values"),
+                },
             },
             # Insumos explodidos e valorizados (UC7): a curva ABC de insumos
             # do budget-engine chama esta operação para cada composição.
@@ -173,7 +184,12 @@ INTEGRATIONS = [
                 "method": "POST",
                 "path": "/compositions/{composition_code}/inputs",
                 "scopes": ["composition:calculate"],
-                "schema": {"path": {"composition_code": "composition_code"}, "query": CALCULATION_CONTEXT},
+                "schema": {
+                    "path": {"composition_code": "composition_code"},
+                    "query": CALCULATION_CONTEXT,
+                    # 13, passo 1: valores de insumo do orçamento.
+                    "body": same_names("input_values"),
+                },
             },
             {
                 "slug": "explodir-composicao",
@@ -489,6 +505,53 @@ INTEGRATIONS = [
                 "path": "/work-plans/{plan_id}",
                 "scopes": ["budgets:budgets:update"],
                 "schema": {"path": same_names("plan_id")},
+            },
+            # 13, passo 1: valores de insumo do orçamento.
+            {
+                "slug": "listar-valores-insumo",
+                "name": "Listar valores de insumo do orçamento",
+                "method": "GET",
+                "path": "/budgets/{budget_id}/input-values",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"path": same_names("budget_id")},
+            },
+            {
+                "slug": "criar-valor-insumo",
+                "name": "Informar valor de insumo do orçamento",
+                "method": "POST",
+                "path": "/budgets/{budget_id}/input-values",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("budget_id"), "body": same_names(*INPUT_VALUE_FIELDS)},
+            },
+            {
+                "slug": "adotar-cotacao-valor-insumo",
+                "name": "Adotar cotação como valor de insumo",
+                "method": "POST",
+                "path": "/budgets/{budget_id}/input-values/from-quotation",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {
+                    "path": same_names("budget_id"),
+                    "body": same_names("budget_quotation_id", "justification"),
+                },
+            },
+            {
+                "slug": "atualizar-valor-insumo",
+                "name": "Alterar valor de insumo do orçamento",
+                "method": "PATCH",
+                "path": "/input-values/{input_value_id}",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {
+                    "path": same_names("input_value_id"),
+                    "body": same_names("value", "description", "unit", "justification"),
+                },
+            },
+            {
+                "slug": "excluir-valor-insumo",
+                "name": "Excluir valor de insumo do orçamento",
+                "method": "DELETE",
+                "path": "/input-values/{input_value_id}",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("input_value_id")},
             },
             {
                 "slug": "gravar-medicoes-plano-trabalho",

@@ -90,10 +90,8 @@ PROJECT_FIELDS = ("code", "description", "team_id")
 BUDGET_FIELDS = (
     "description", "source_file_uf", "methodology", "type_system", "monetary_base_date", "status", "domains",
 )  # fmt: skip
-SERVICE_FIELDS = ("code", "description", "unit", "quantity", "group_id")
+SERVICE_FIELDS = ("code", "description", "unit", "quantity")
 # fit_applies (UC9): a composição recebe o FIT do orçamento.
-SERVICE_GROUP_FIELDS = ("code", "description", "position")
-ANNUAL_PLAN_FIELDS = ("year", "start_date", "end_date", "mode", "source_plan_id")
 BUDGET_COMPOSITION_FIELDS = ("composition_id", "reference_base_date", "factor", "budget_bdi_id", "fit_applies")
 QUOTATION_FIELDS = (
     "supplier_location_id", "material_code", "quoted_at", "valid_until", "unit_price", "unit", "status",
@@ -541,93 +539,6 @@ INTEGRATIONS = [
                         "method", "base_year", "target_year", "growth_rate", "stretches", "urban_centers",
                     ),
                 },
-            },
-            # PATO (UC12): planos anuais sobre a estrutura do orçamento
-            # (grupos, serviços e composições, os mesmos da tela do
-            # orçamento), medições por serviço, aplicação das quantidades no
-            # orçamento e relatório.
-            {
-                "slug": "consultar-pato",
-                "name": "Consultar PATO do orçamento",
-                "method": "GET",
-                "path": "/budgets/{budget_id}/annual-plan",
-                "scopes": ["budgets:budgets:read"],
-                "schema": {"path": same_names("budget_id")},
-            },
-            {
-                "slug": "relatorio-pato",
-                "name": "Relatório do PATO do orçamento",
-                "method": "GET",
-                "path": "/budgets/{budget_id}/annual-plan/report",
-                "scopes": ["budgets:budgets:read"],
-                "schema": {"path": same_names("budget_id")},
-            },
-            {
-                "slug": "criar-plano-anual",
-                "name": "Criar plano anual do PATO",
-                "method": "POST",
-                "path": "/budgets/{budget_id}/annual-plans",
-                "scopes": ["budgets:budgets:update"],
-                "schema": {
-                    "path": same_names("budget_id"),
-                    "body": same_names(*ANNUAL_PLAN_FIELDS),
-                },
-            },
-            {
-                "slug": "atualizar-plano-anual",
-                "name": "Atualizar plano anual do PATO",
-                "method": "PATCH",
-                "path": "/annual-plans/{plan_id}",
-                "scopes": ["budgets:budgets:update"],
-                "schema": {"path": same_names("plan_id"), "body": same_names(*ANNUAL_PLAN_FIELDS)},
-            },
-            {
-                "slug": "excluir-plano-anual",
-                "name": "Excluir plano anual do PATO",
-                "method": "DELETE",
-                "path": "/annual-plans/{plan_id}",
-                "scopes": ["budgets:budgets:update"],
-                "schema": {"path": same_names("plan_id")},
-            },
-            {
-                "slug": "gravar-medicoes-plano-anual",
-                "name": "Gravar medições do plano anual",
-                "method": "PUT",
-                "path": "/annual-plans/{plan_id}/services",
-                "scopes": ["budgets:budgets:update"],
-                "schema": {"path": same_names("plan_id"), "body": same_names("services")},
-            },
-            {
-                "slug": "aplicar-plano-anual",
-                "name": "Atualizar orçamento com o plano anual",
-                "method": "POST",
-                "path": "/annual-plans/{plan_id}/apply",
-                "scopes": ["budgets:budgets:update"],
-                "schema": {"path": same_names("plan_id")},
-            },
-            {
-                "slug": "criar-grupo-servicos",
-                "name": "Criar grupo de serviços do orçamento",
-                "method": "POST",
-                "path": "/budgets/{budget_id}/service-groups",
-                "scopes": ["budgets:budgets:update"],
-                "schema": {"path": same_names("budget_id"), "body": same_names(*SERVICE_GROUP_FIELDS)},
-            },
-            {
-                "slug": "atualizar-grupo-servicos",
-                "name": "Atualizar grupo de serviços do orçamento",
-                "method": "PATCH",
-                "path": "/service-groups/{group_id}",
-                "scopes": ["budgets:budgets:update"],
-                "schema": {"path": same_names("group_id"), "body": same_names(*SERVICE_GROUP_FIELDS)},
-            },
-            {
-                "slug": "excluir-grupo-servicos",
-                "name": "Excluir grupo de serviços do orçamento",
-                "method": "DELETE",
-                "path": "/service-groups/{group_id}",
-                "scopes": ["budgets:budgets:update"],
-                "schema": {"path": same_names("group_id")},
             },
             # Mobilização e desmobilização de equipamentos (UC16): rota da
             # base até a obra e, por equipamento, quantidade, modo e

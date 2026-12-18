@@ -1374,8 +1374,15 @@ def default_groups(integration_slug: str, op: dict) -> list[str]:
     return groups
 
 
-def configure(urls: EnvironmentUrls, *, log: Callable[[str], None] = print) -> dict[str, str]:
-    """Cria ou corrige tudo; devolve os tokens gerados agora (serviço → token)."""
+def configure(
+    urls: EnvironmentUrls, *, log: Callable[[str], None] = print, create_tokens: bool = True
+) -> dict[str, str]:
+    """Cria ou corrige tudo; devolve os tokens gerados agora (serviço → token).
+
+    Com create_tokens=False (comando sincronizar_integracoes, rodado no
+    deploy) nenhum token é gerado: o serviço sem credencial ativa só é
+    avisado no log, porque o token não teria onde aparecer.
+    """
     from django.db import transaction
 
     from apps.integrations.models import AuthenticationType, Integration, IntegrationOperation
@@ -1481,6 +1488,8 @@ def configure(urls: EnvironmentUrls, *, log: Callable[[str], None] = print) -> d
                 log(f"  [pode chamar] {endpoint}")
             if ServiceCredential.objects.filter(service=service, enabled=True).exists():
                 log("  [token] já tem credencial ativa (perdeu o token? admin › Service credentials › Trocar token)")
+            elif not create_tokens:
+                log("  [token] SEM credencial ativa: gere pelo admin (Ambiente › Sincronizar integrações)")
             else:
                 _, token = ServiceCredentialService.create(name="Ambiente local", service=service)
                 tokens[slug] = token

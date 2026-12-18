@@ -39,7 +39,7 @@ def current_settings(request_url: str | None = None) -> EnvironmentSettings:
     return created
 
 
-def synchronize(environment: EnvironmentSettings, *, user=None) -> SyncResult:
+def synchronize(environment: EnvironmentSettings, *, user=None, create_tokens: bool = True) -> SyncResult:
     urls = environment.urls()
     lines: list[str] = []
     run = EnvironmentSyncRun.objects.create(
@@ -53,7 +53,7 @@ def synchronize(environment: EnvironmentSettings, *, user=None) -> SyncResult:
     )
     tokens: dict[str, str] = {}
     try:
-        tokens = configure(urls, log=lines.append)
+        tokens = configure(urls, log=lines.append, create_tokens=create_tokens)
     except Exception as exc:  # noqa: BLE001 - registrado na execução
         run.error = f"{type(exc).__name__}: {exc}"
     else:

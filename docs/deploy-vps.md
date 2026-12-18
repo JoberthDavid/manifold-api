@@ -83,8 +83,16 @@ docker compose exec budget-engine python manage.py createsuperuser
 
 **Pelo admin (depois de criar o superusuário):** `https://manifold.<domínio>/admin/` › Integrações ›
 **Ambiente** › **Sincronizar integrações** › **Sincronizar agora**. Os endereços dos serviços vêm preenchidos
-pelo domínio e podem ser alterados na mesma tela. Use depois de cada `./atualizar.sh` que trouxer operações
-novas. Se sair um token novo, ele aparece só nessa tela: siga os passos abaixo para o `.env`.
+pelo domínio e podem ser alterados na mesma tela. Faça isso uma vez, na instalação: é o que gera os tokens.
+Se sair um token novo, ele aparece só nessa tela: siga os passos abaixo para o `.env`.
+
+**Nas atualizações não precisa repetir.** O `./atualizar.sh` termina rodando
+`python manage.py sincronizar_integracoes`: as operações novas viram endpoints técnicos e entram nos grupos,
+sem gerar token. Sem isso as telas novas mostram "Endpoint técnico não encontrado". Para rodar à mão:
+
+```bash
+docker compose exec manifold-api python manage.py sincronizar_integracoes
+```
 
 **Pelo terminal (o mesmo processo):**
 
@@ -178,7 +186,7 @@ docker stats
 
 | Tarefa | Comando (em `deploy/vps`) |
 |---|---|
-| Atualizar tudo (git pull nos cinco repositórios e rebuild) | `./atualizar.sh` |
+| Atualizar tudo (git pull nos cinco repositórios, rebuild e sincronização das integrações) | `./atualizar.sh` |
 | Ver logs | `docker compose logs -f <serviço>` |
 | Reiniciar um serviço | `docker compose restart <serviço>` |
 | Abrir um shell do Django | `docker compose exec manifold-api python manage.py shell` |

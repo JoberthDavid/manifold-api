@@ -1024,6 +1024,19 @@ INTEGRATIONS = [
                 "schema": {"path": same_names("budget_id"), "body": same_names("routes")},
             },
             {
+                # Composição auxiliar com o transporte calculado e a principal
+                # (material + auxiliar) num serviço com fator e BDI.
+                "slug": "criar-composicoes-materiais-asfalticos",
+                "name": "Criar composições de transporte de material asfáltico",
+                "method": "POST",
+                "path": "/budgets/{budget_id}/asphalt-materials/compositions",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {
+                    "path": same_names("budget_id"),
+                    "body": same_names("material_code", "factor", "budget_bdi_id", "service_id", "new_service"),
+                },
+            },
+            {
                 "slug": "excluir-cronograma",
                 "name": "Excluir cronograma físico-financeiro",
                 "method": "DELETE",

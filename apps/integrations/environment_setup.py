@@ -840,7 +840,14 @@ INTEGRATIONS = [
                 "scopes": ["budgets:budgets:update"],
                 "schema": {
                     "path": same_names("budget_id"),
-                    "body": same_names("budget_bdi_id", "adjustment_index_id", "destination"),
+                    "body": same_names(
+                        "budget_bdi_id",
+                        "adjustment_index_id",
+                        "destination",
+                        "destination_latitude",
+                        "destination_longitude",
+                        "route_factor",
+                    ),
                 },
             },
             {

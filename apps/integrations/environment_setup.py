@@ -1399,6 +1399,8 @@ SERVICES = {
             ("pricebook-engine", "buscar-materiais-asfalticos-sicro"),
             ("pricebook-engine", "buscar-precos-asfalticos-sicro"),
             ("pricebook-engine", "buscar-aliquotas-icms"),
+            # Código de item próprio não pode existir no SICRO (UC-19).
+            ("pricebook-engine", "buscar-itens"),
         ],
         "audience": "budget-engine",
     },

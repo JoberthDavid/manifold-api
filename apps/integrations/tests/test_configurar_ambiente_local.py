@@ -192,6 +192,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
                 "/api/integrations/composition-engine/valorizar-insumos-composicao/",
                 "/api/integrations/pricebook-engine/buscar-aliquotas-icms/",
                 "/api/integrations/pricebook-engine/buscar-composicoes/",
+                "/api/integrations/pricebook-engine/buscar-itens/",
                 "/api/integrations/pricebook-engine/buscar-massas-unitarias/",
                 "/api/integrations/pricebook-engine/buscar-materiais-asfalticos-sicro/",
                 "/api/integrations/pricebook-engine/buscar-origens-asfalticas/",
@@ -230,7 +231,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual(IntegrationOperation.objects.count(), 127)
         self.assertEqual(TechnicalEndpoint.objects.count(), 127)
         self.assertEqual(ServiceCredential.objects.count(), 3)
-        self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 18)
+        self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 19)
 
 
 class RetiredOperationTests(TestCase):

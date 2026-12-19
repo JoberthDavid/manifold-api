@@ -982,6 +982,49 @@ INTEGRATIONS = [
                     ),
                 },
             },
+            # Relatórios do orçamento (planilha XLSX): gerados em segundo
+            # plano; o arquivo volta em base64. Só leem o orçamento, então o
+            # Revisor também gera (escopo de leitura).
+            {
+                "slug": "criar-relatorio-orcamento",
+                "name": "Gerar relatório do orçamento",
+                "method": "POST",
+                "path": "/budgets/{budget_id}/reports",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"path": same_names("budget_id"), "body": same_names("sections")},
+            },
+            {
+                "slug": "listar-relatorios-orcamento",
+                "name": "Listar relatórios do orçamento",
+                "method": "GET",
+                "path": "/budgets/{budget_id}/reports",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"path": same_names("budget_id")},
+            },
+            {
+                "slug": "consultar-relatorio",
+                "name": "Consultar relatório",
+                "method": "GET",
+                "path": "/reports/{report_id}",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"path": same_names("report_id")},
+            },
+            {
+                "slug": "baixar-relatorio",
+                "name": "Baixar arquivo do relatório",
+                "method": "GET",
+                "path": "/reports/{report_id}/file",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"path": same_names("report_id")},
+            },
+            {
+                "slug": "excluir-relatorio",
+                "name": "Excluir relatório",
+                "method": "DELETE",
+                "path": "/reports/{report_id}",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"path": same_names("report_id")},
+            },
             # Materiais asfálticos do orçamento (UC11): preço posto na obra
             # por origem, BDI e série do reajuste, km de cada origem.
             {
@@ -1481,6 +1524,8 @@ SERVICES = {
         "calls": [
             ("composition-engine", "calcular-composicao"),
             ("composition-engine", "valorizar-insumos-composicao"),
+            # Relatórios: marcha de cálculo de cada composição (principais e auxiliares).
+            ("composition-engine", "calcular-detalhe-composicao"),
             ("composition-engine", "fatores-transporte-composicao"),
             ("composition-engine", "fatores-transporte-composicao-orcamento"),
             ("pricebook-engine", "listar-estacoes-pluviometricas"),
@@ -1519,6 +1564,8 @@ REVIEWER_EXTRA = {
     ("budget-engine", "calcular-orcamento"),
     ("budget-engine", "calcular-bdi"),
     ("budget-engine", "criar-comentario-orcamento"),
+    ("budget-engine", "criar-relatorio-orcamento"),
+    ("budget-engine", "excluir-relatorio"),
     ("composition-engine", "calcular-composicao"),
     ("composition-engine", "calcular-detalhe-composicao"),
     ("composition-engine", "valorizar-insumos-composicao"),

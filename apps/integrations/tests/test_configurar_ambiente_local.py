@@ -34,7 +34,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
                 ("budget-engine", AuthenticationType.MANIFOLD_JWT),
             },
         )
-        self.assertEqual(IntegrationOperation.objects.count(), 135)
+        self.assertEqual(IntegrationOperation.objects.count(), 140)
         bdi = IntegrationOperation.objects.get(slug="atualizar-bdi")
         self.assertEqual(bdi.integration.slug, "budget-engine")
         self.assertEqual((bdi.http_method, bdi.path), ("PUT", "/bdi/{bdi_id}"))
@@ -195,6 +195,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
             sorted(ServiceTechnicalEndpoint.objects.filter(service=budget).values_list("endpoint__path", flat=True)),
             [
                 "/api/integrations/composition-engine/calcular-composicao/",
+                "/api/integrations/composition-engine/calcular-detalhe-composicao/",
                 "/api/integrations/composition-engine/fatores-transporte-composicao-orcamento/",
                 "/api/integrations/composition-engine/fatores-transporte-composicao/",
                 "/api/integrations/composition-engine/valorizar-insumos-composicao/",
@@ -236,10 +237,10 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual(tokens_again, {})
         self.assertIn("mantenha o token atual", output_again)
         self.assertEqual(JwtSigningKey.objects.count(), 1)
-        self.assertEqual(IntegrationOperation.objects.count(), 135)
-        self.assertEqual(TechnicalEndpoint.objects.count(), 135)
+        self.assertEqual(IntegrationOperation.objects.count(), 140)
+        self.assertEqual(TechnicalEndpoint.objects.count(), 140)
         self.assertEqual(ServiceCredential.objects.count(), 3)
-        self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 20)
+        self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 21)
 
 
 class RetiredOperationTests(TestCase):

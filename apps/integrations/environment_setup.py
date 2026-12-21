@@ -103,7 +103,7 @@ SUBSTITUTION_FIELDS = (
     "supplier", "quoted_at", "source_document", "justification",
 )
 # fit_applies (UC9): a composição recebe o FIT do orçamento.
-BUDGET_COMPOSITION_FIELDS = ("composition_id", "reference_base_date", "factor", "budget_bdi_id", "fit_applies")
+BUDGET_COMPOSITION_FIELDS = ("composition_id", "unit", "reference_base_date", "factor", "budget_bdi_id", "fit_applies")
 QUOTATION_FIELDS = (
     "supplier_location_id", "material_code", "quoted_at", "valid_until", "unit_price", "unit", "status",
     "source_document", "notes", "adjustment_index_id", "unit_conversion_factor",

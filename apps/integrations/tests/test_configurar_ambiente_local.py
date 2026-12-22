@@ -194,6 +194,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual(
             sorted(ServiceTechnicalEndpoint.objects.filter(service=budget).values_list("endpoint__path", flat=True)),
             [
+                "/api/integrations/budget-engine/buscar-produtos-anp-asfalticos/",
                 "/api/integrations/composition-engine/calcular-composicao/",
                 "/api/integrations/composition-engine/calcular-detalhe-composicao/",
                 "/api/integrations/composition-engine/fatores-transporte-composicao-orcamento/",

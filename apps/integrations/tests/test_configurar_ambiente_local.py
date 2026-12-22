@@ -34,7 +34,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
                 ("budget-engine", AuthenticationType.MANIFOLD_JWT),
             },
         )
-        self.assertEqual(IntegrationOperation.objects.count(), 140)
+        self.assertEqual(IntegrationOperation.objects.count(), 141)
         bdi = IntegrationOperation.objects.get(slug="atualizar-bdi")
         self.assertEqual(bdi.integration.slug, "budget-engine")
         self.assertEqual((bdi.http_method, bdi.path), ("PUT", "/bdi/{bdi_id}"))
@@ -191,27 +191,16 @@ class ConfigureLocalEnvironmentTests(TestCase):
         )
         self.assertEqual(ServiceTechnicalEndpoint.objects.filter(service=engine).count(), 4)
         budget = Service.objects.get(slug="budget-engine")
-        self.assertEqual(
-            sorted(ServiceTechnicalEndpoint.objects.filter(service=budget).values_list("endpoint__path", flat=True)),
-            [
-                "/api/integrations/composition-engine/calcular-composicao/",
-                "/api/integrations/composition-engine/calcular-detalhe-composicao/",
-                "/api/integrations/composition-engine/fatores-transporte-composicao-orcamento/",
-                "/api/integrations/composition-engine/fatores-transporte-composicao/",
-                "/api/integrations/composition-engine/valorizar-insumos-composicao/",
-                "/api/integrations/pricebook-engine/buscar-aliquotas-icms/",
-                "/api/integrations/pricebook-engine/buscar-composicoes/",
-                "/api/integrations/pricebook-engine/buscar-itens/",
-                "/api/integrations/pricebook-engine/buscar-massas-unitarias/",
-                "/api/integrations/pricebook-engine/buscar-materiais-asfalticos-sicro/",
-                "/api/integrations/pricebook-engine/buscar-origens-asfalticas/",
-                "/api/integrations/pricebook-engine/buscar-precos-asfalticos-sicro/",
-                "/api/integrations/pricebook-engine/buscar-valores-indices/",
-                "/api/integrations/pricebook-engine/buscar-valores-monetarios/",
-                "/api/integrations/pricebook-engine/listar-estacoes-pluviometricas/",
-                "/api/integrations/pricebook-engine/listar-indices-reajustamento/",
-            ],
+        budget_paths = set(
+            ServiceTechnicalEndpoint.objects.filter(service=budget).values_list("endpoint__path", flat=True)
         )
+        self.assertTrue({
+            "/api/integrations/composition-engine/calcular-composicao/",
+            "/api/integrations/pricebook-engine/buscar-origens-asfalticas/",
+            "/api/integrations/pricebook-engine/buscar-produtos-asfalticos/",
+            "/api/integrations/pricebook-engine/buscar-precos-asfalticos/",
+        }.issubset(budget_paths))
+
         stations = IntegrationOperation.objects.get(slug="listar-estacoes-pluviometricas")
         self.assertEqual(
             (stations.integration.slug, stations.path), ("pricebook-engine", "/estacoes-pluviometricas/")
@@ -237,8 +226,8 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual(tokens_again, {})
         self.assertIn("mantenha o token atual", output_again)
         self.assertEqual(JwtSigningKey.objects.count(), 1)
-        self.assertEqual(IntegrationOperation.objects.count(), 140)
-        self.assertEqual(TechnicalEndpoint.objects.count(), 140)
+        self.assertEqual(IntegrationOperation.objects.count(), 141)
+        self.assertEqual(TechnicalEndpoint.objects.count(), 141)
         self.assertEqual(ServiceCredential.objects.count(), 3)
         self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 21)
 

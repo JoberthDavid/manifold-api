@@ -309,21 +309,23 @@ INTEGRATIONS = [
                 "schema": {"query": same_names("id", "id__in", "uf", "uf__in", "active")},
             },
             {
-                "slug": "buscar-produtos-asfalticos",
-                "name": "Buscar produtos asfálticos da ANP",
+                "slug": "buscar-materiais-asfalticos-sicro",
+                "name": "Buscar materiais asfálticos do SICRO",
                 "method": "GET",
-                "path": "/precos-asfalticos-produtos/",
+                "path": "/precos-asfalticos-sicro-materiais/",
                 "scopes": ["anp:read"],
-                "schema": {"query": same_names("name__icontains", "limit", "offset")},
+                "schema": {"query": same_names("sicro_code", "product", "limit", "offset")},
             },
             {
-                "slug": "buscar-precos-asfalticos",
-                "name": "Buscar preços de produtos asfálticos da ANP",
+                "slug": "buscar-precos-asfalticos-sicro",
+                "name": "Buscar preços asfálticos da ANP (SICRO)",
                 "method": "GET",
-                "path": "/precos-asfalticos/",
+                "path": "/precos-asfalticos-sicro/",
                 "scopes": ["anp:read"],
                 "schema": {
-                    "query": same_names("product", "scope", "locality", "month_after", "month_before", "limit", "offset")
+                    "query": same_names(
+                        "sicro_code", "scope", "locality", "month", "month_after", "month_before", "limit", "offset"
+                    )
                 },
             },
             {
@@ -1034,14 +1036,6 @@ INTEGRATIONS = [
                 "schema": {"path": same_names("budget_id")},
             },
             {
-                "slug": "buscar-produtos-anp-asfalticos",
-                "name": "Buscar produtos ANP para vínculo de material",
-                "method": "GET",
-                "path": "/budgets/{budget_id}/asphalt-products",
-                "scopes": ["budgets:budgets:read"],
-                "schema": {"path": same_names("budget_id"), "query": same_names("search")},
-            },
-            {
                 "slug": "atualizar-materiais-asfalticos",
                 "name": "Atualizar materiais asfálticos do orçamento",
                 "method": "PATCH",
@@ -1061,7 +1055,6 @@ INTEGRATIONS = [
                         "transport_rp",
                         "transport_pv",
                         "transport_fo",
-                        "material_products",
                     ),
                 },
             },
@@ -1545,8 +1538,8 @@ SERVICES = {
             ("pricebook-engine", "buscar-composicoes"),
             # Materiais asfálticos (UC-11).
             ("pricebook-engine", "buscar-origens-asfalticas"),
-            ("pricebook-engine", "buscar-produtos-asfalticos"),
-            ("pricebook-engine", "buscar-precos-asfalticos"),
+            ("pricebook-engine", "buscar-materiais-asfalticos-sicro"),
+            ("pricebook-engine", "buscar-precos-asfalticos-sicro"),
             ("pricebook-engine", "buscar-aliquotas-icms"),
             # Código de item próprio não pode existir no SICRO (UC-19).
             ("pricebook-engine", "buscar-itens"),

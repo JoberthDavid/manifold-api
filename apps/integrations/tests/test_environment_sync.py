@@ -67,7 +67,7 @@ class EnvironmentAdminTests(TestCase):
         self.assertIn("no-store", response["Cache-Control"])
         page = response.content.decode()
         self.assertEqual(Integration.objects.get(slug="budget-engine").base_url, "https://budget.exemplo.com.br")
-        self.assertEqual(IntegrationOperation.objects.count(), 141)
+        self.assertEqual(IntegrationOperation.objects.count(), 140)
         self.assertEqual(ServiceCredential.objects.filter(enabled=True).count(), 3)
         self.assertIn("MANIFOLD_API_BASE_URL=https://manifold.exemplo.com.br", page)
         self.assertIn("MANIFOLD_API_TOKEN=", page)

@@ -1620,6 +1620,8 @@ SERVICES = {
             ("pricebook-engine", "buscar-aliquotas-icms"),
             # Código de item próprio não pode existir no SICRO (UC-19).
             ("pricebook-engine", "buscar-itens"),
+            # Canteiro: a gravação confere as instalações com o catálogo.
+            ("pricebook-engine", "listar-instalacoes-canteiro"),
         ],
         "audience": "budget-engine",
     },

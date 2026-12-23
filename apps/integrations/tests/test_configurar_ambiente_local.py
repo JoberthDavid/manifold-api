@@ -223,6 +223,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
                 "/api/integrations/pricebook-engine/buscar-valores-monetarios/",
                 "/api/integrations/pricebook-engine/listar-estacoes-pluviometricas/",
                 "/api/integrations/pricebook-engine/listar-indices-reajustamento/",
+                "/api/integrations/pricebook-engine/listar-instalacoes-canteiro/",
             ],
         )
         stations = IntegrationOperation.objects.get(slug="listar-estacoes-pluviometricas")
@@ -253,7 +254,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual(IntegrationOperation.objects.count(), 147)
         self.assertEqual(TechnicalEndpoint.objects.count(), 147)
         self.assertEqual(ServiceCredential.objects.count(), 3)
-        self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 22)
+        self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 23)
 
 
 class RetiredOperationTests(TestCase):

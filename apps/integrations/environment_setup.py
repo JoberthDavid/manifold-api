@@ -1152,6 +1152,7 @@ INTEGRATIONS = [
                         "cofins_percent",
                         "destination",
                         "destination_uf",
+                        "icms_regime",
                         "destination_latitude",
                         "destination_longitude",
                         "route_factor",

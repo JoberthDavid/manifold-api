@@ -126,7 +126,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
         asphalt = IntegrationOperation.objects.get(slug="atualizar-materiais-asfalticos")
         self.assertTrue(
             {"destination_latitude", "destination_longitude", "route_factor", "index_cap_id", "index_transport_id",
-             "pis_percent", "cofins_percent", "destination_uf"}
+             "pis_percent", "cofins_percent", "destination_uf", "icms_regime"}
             <= set(asphalt.request_schema["body"])
         )
         self.assertNotIn("transport_pv", asphalt.request_schema["body"])

@@ -34,7 +34,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
                 ("budget-engine", AuthenticationType.MANIFOLD_JWT),
             },
         )
-        self.assertEqual(IntegrationOperation.objects.count(), 140)
+        self.assertEqual(IntegrationOperation.objects.count(), 144)
         bdi = IntegrationOperation.objects.get(slug="atualizar-bdi")
         self.assertEqual(bdi.integration.slug, "budget-engine")
         self.assertEqual((bdi.http_method, bdi.path), ("PUT", "/bdi/{bdi_id}"))
@@ -208,7 +208,8 @@ class ConfigureLocalEnvironmentTests(TestCase):
                 "/api/integrations/pricebook-engine/buscar-massas-unitarias/",
                 "/api/integrations/pricebook-engine/buscar-materiais-asfalticos-sicro/",
                 "/api/integrations/pricebook-engine/buscar-origens-asfalticas/",
-                "/api/integrations/pricebook-engine/buscar-precos-asfalticos-sicro/",
+                "/api/integrations/pricebook-engine/buscar-precos-asfalticos-anp/",
+                "/api/integrations/pricebook-engine/buscar-produtos-asfalticos-anp/",
                 "/api/integrations/pricebook-engine/buscar-valores-indices/",
                 "/api/integrations/pricebook-engine/buscar-valores-monetarios/",
                 "/api/integrations/pricebook-engine/listar-estacoes-pluviometricas/",
@@ -240,10 +241,10 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual(tokens_again, {})
         self.assertIn("mantenha o token atual", output_again)
         self.assertEqual(JwtSigningKey.objects.count(), 1)
-        self.assertEqual(IntegrationOperation.objects.count(), 140)
-        self.assertEqual(TechnicalEndpoint.objects.count(), 140)
+        self.assertEqual(IntegrationOperation.objects.count(), 144)
+        self.assertEqual(TechnicalEndpoint.objects.count(), 144)
         self.assertEqual(ServiceCredential.objects.count(), 3)
-        self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 21)
+        self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 22)
 
 
 class RetiredOperationTests(TestCase):

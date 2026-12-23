@@ -328,6 +328,30 @@ INTEGRATIONS = [
                     )
                 },
             },
+            # Produtos asfálticos da ANP e os preços deles (R$/kg): o
+            # orçamento vincula cada material do SICRO a um produto da ANP e
+            # calcula pelos produtos.
+            {
+                "slug": "buscar-produtos-asfalticos-anp",
+                "name": "Buscar produtos asfálticos da ANP",
+                "method": "GET",
+                "path": "/precos-asfalticos-produtos/",
+                "scopes": ["anp:read"],
+                "schema": {"query": same_names("name__icontains", "limit", "offset")},
+            },
+            {
+                "slug": "buscar-precos-asfalticos-anp",
+                "name": "Buscar preços asfálticos da ANP por produto",
+                "method": "GET",
+                "path": "/precos-asfalticos/",
+                "scopes": ["anp:read"],
+                "schema": {
+                    "query": same_names(
+                        "product", "name", "scope", "locality", "month", "month_after", "month_before", "limit",
+                        "offset",
+                    )
+                },
+            },
             {
                 "slug": "buscar-aliquotas-icms",
                 "name": "Buscar alíquotas de ICMS por UF",
@@ -1025,6 +1049,24 @@ INTEGRATIONS = [
                 "scopes": ["budgets:budgets:read"],
                 "schema": {"path": same_names("report_id")},
             },
+            # Vínculo material asfáltico do SICRO → produto da ANP, feito
+            # pelo usuário em cada orçamento (app anp do budget-engine).
+            {
+                "slug": "consultar-materiais-anp-orcamento",
+                "name": "Consultar vínculo dos materiais asfálticos SICRO → ANP",
+                "method": "GET",
+                "path": "/budgets/{budget_id}/anp-materials",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"path": same_names("budget_id")},
+            },
+            {
+                "slug": "gravar-materiais-anp-orcamento",
+                "name": "Gravar vínculo dos materiais asfálticos SICRO → ANP",
+                "method": "PUT",
+                "path": "/budgets/{budget_id}/anp-materials",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("budget_id"), "body": same_names("materials")},
+            },
             # Materiais asfálticos do orçamento (UC11): preço posto na obra
             # por origem, BDI e série do reajuste, km de cada origem.
             {
@@ -1539,7 +1581,8 @@ SERVICES = {
             # Materiais asfálticos (UC-11).
             ("pricebook-engine", "buscar-origens-asfalticas"),
             ("pricebook-engine", "buscar-materiais-asfalticos-sicro"),
-            ("pricebook-engine", "buscar-precos-asfalticos-sicro"),
+            ("pricebook-engine", "buscar-produtos-asfalticos-anp"),
+            ("pricebook-engine", "buscar-precos-asfalticos-anp"),
             ("pricebook-engine", "buscar-aliquotas-icms"),
             # Código de item próprio não pode existir no SICRO (UC-19).
             ("pricebook-engine", "buscar-itens"),

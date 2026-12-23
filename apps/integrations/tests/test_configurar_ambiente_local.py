@@ -125,9 +125,11 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual(create_own.request_schema["authentication"]["scopes"], ["budgets:budgets:update"])
         asphalt = IntegrationOperation.objects.get(slug="atualizar-materiais-asfalticos")
         self.assertTrue(
-            {"destination_latitude", "destination_longitude", "route_factor", "transport_pv"}
+            {"destination_latitude", "destination_longitude", "route_factor", "index_cap_id", "index_transport_id",
+             "pis_percent", "cofins_percent"}
             <= set(asphalt.request_schema["body"])
         )
+        self.assertNotIn("transport_pv", asphalt.request_schema["body"])
         self.assertEqual(freight.request_schema["authentication"]["scopes"], ["budgets:budgets:update"])
         schedule = IntegrationOperation.objects.get(slug="atualizar-cronograma")
         self.assertEqual((schedule.http_method, schedule.path), ("PUT", "/budgets/{budget_id}/schedule"))

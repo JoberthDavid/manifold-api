@@ -1087,16 +1087,19 @@ INTEGRATIONS = [
                     "path": same_names("budget_id"),
                     "body": same_names(
                         "budget_bdi_id",
-                        "adjustment_index_id",
+                        # Portaria DNIT 1977/2017: séries do reajuste da
+                        # aquisição (CAP, ADP, emulsão) e do transporte
+                        # (Pavimentação); PIS e COFINS da aquisição.
+                        "index_cap_id",
+                        "index_adp_id",
+                        "index_emulsion_id",
+                        "index_transport_id",
+                        "pis_percent",
+                        "cofins_percent",
                         "destination",
                         "destination_latitude",
                         "destination_longitude",
                         "route_factor",
-                        # Composição de transporte dos asfálticos por via.
-                        "transport_ln",
-                        "transport_rp",
-                        "transport_pv",
-                        "transport_fo",
                     ),
                 },
             },

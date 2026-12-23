@@ -370,6 +370,17 @@ INTEGRATIONS = [
                 "scopes": ["anp:read"],
                 "schema": {"query": same_names("uf", "uf__in")},
             },
+            # Grafo do ICMS: alíquota de cada par UF de origem → UF de destino.
+            {
+                "slug": "buscar-aliquotas-icms-interestaduais",
+                "name": "Buscar alíquotas de ICMS por origem e destino",
+                "method": "GET",
+                "path": "/aliquotas-icms-interestaduais/",
+                "scopes": ["anp:read"],
+                "schema": {
+                    "query": same_names("origin_uf", "origin_uf__in", "destination_uf", "destination_uf__in"),
+                },
+            },
             # UFs e datas-base carregadas (filtros da tela de materiais).
             # Índices de reajustamento do DNIT: o eng-app lista as séries, o
             # budget-engine reajusta as cotações de materiais (UC8).
@@ -1140,6 +1151,7 @@ INTEGRATIONS = [
                         "pis_percent",
                         "cofins_percent",
                         "destination",
+                        "destination_uf",
                         "destination_latitude",
                         "destination_longitude",
                         "route_factor",
@@ -1630,6 +1642,7 @@ SERVICES = {
             ("pricebook-engine", "buscar-produtos-asfalticos-anp"),
             ("pricebook-engine", "buscar-precos-asfalticos-anp"),
             ("pricebook-engine", "buscar-aliquotas-icms"),
+            ("pricebook-engine", "buscar-aliquotas-icms-interestaduais"),
             # Código de item próprio não pode existir no SICRO (UC-19).
             ("pricebook-engine", "buscar-itens"),
             # Canteiro: a gravação confere as instalações com o catálogo.

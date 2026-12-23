@@ -34,7 +34,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
                 ("budget-engine", AuthenticationType.MANIFOLD_JWT),
             },
         )
-        self.assertEqual(IntegrationOperation.objects.count(), 148)
+        self.assertEqual(IntegrationOperation.objects.count(), 149)
         bdi = IntegrationOperation.objects.get(slug="atualizar-bdi")
         self.assertEqual(bdi.integration.slug, "budget-engine")
         self.assertEqual((bdi.http_method, bdi.path), ("PUT", "/bdi/{bdi_id}"))
@@ -126,7 +126,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
         asphalt = IntegrationOperation.objects.get(slug="atualizar-materiais-asfalticos")
         self.assertTrue(
             {"destination_latitude", "destination_longitude", "route_factor", "index_cap_id", "index_transport_id",
-             "pis_percent", "cofins_percent"}
+             "pis_percent", "cofins_percent", "destination_uf"}
             <= set(asphalt.request_schema["body"])
         )
         self.assertNotIn("transport_pv", asphalt.request_schema["body"])
@@ -219,6 +219,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
                 "/api/integrations/composition-engine/fatores-transporte-composicao-orcamento/",
                 "/api/integrations/composition-engine/fatores-transporte-composicao/",
                 "/api/integrations/composition-engine/valorizar-insumos-composicao/",
+                "/api/integrations/pricebook-engine/buscar-aliquotas-icms-interestaduais/",
                 "/api/integrations/pricebook-engine/buscar-aliquotas-icms/",
                 "/api/integrations/pricebook-engine/buscar-composicoes/",
                 "/api/integrations/pricebook-engine/buscar-itens/",
@@ -242,6 +243,10 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertIn("code__in", stations.request_schema["query"])
         icms = IntegrationOperation.objects.get(slug="buscar-aliquotas-icms")
         self.assertEqual(icms.request_schema["authentication"]["scopes"], ["anp:read"])
+        graph = IntegrationOperation.objects.get(slug="buscar-aliquotas-icms-interestaduais")
+        self.assertEqual((graph.path, graph.request_schema["authentication"]["scopes"]),
+                         ("/aliquotas-icms-interestaduais/", ["anp:read"]))
+        self.assertIn("destination_uf", graph.request_schema["query"])
         origins = IntegrationOperation.objects.get(slug="buscar-origens-asfalticas")
         self.assertEqual((origins.path, origins.request_schema["authentication"]["scopes"]),
                          ("/origens-asfalticas/", ["anp:read"]))
@@ -259,10 +264,10 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual(tokens_again, {})
         self.assertIn("mantenha o token atual", output_again)
         self.assertEqual(JwtSigningKey.objects.count(), 1)
-        self.assertEqual(IntegrationOperation.objects.count(), 148)
-        self.assertEqual(TechnicalEndpoint.objects.count(), 148)
+        self.assertEqual(IntegrationOperation.objects.count(), 149)
+        self.assertEqual(TechnicalEndpoint.objects.count(), 149)
         self.assertEqual(ServiceCredential.objects.count(), 3)
-        self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 23)
+        self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 24)
 
 
 class RetiredOperationTests(TestCase):

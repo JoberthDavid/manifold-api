@@ -297,6 +297,16 @@ INTEGRATIONS = [
                 "scopes": ["sicro:read"],
                 "schema": {"query": same_names("code__in", "data_base")},
             },
+            # Instalação de canteiro: finalidades e tipos de contêiner de
+            # referência (SICRO) por natureza do canteiro.
+            {
+                "slug": "listar-instalacoes-canteiro",
+                "name": "Listar instalações de referência do canteiro",
+                "method": "GET",
+                "path": "/canteiros/instalacoes/",
+                "scopes": ["sicro:read"],
+                "schema": {"query": same_names("nature", "limit", "offset")},
+            },
             # Materiais asfálticos (UC11): refinarias e distribuidoras,
             # preços da ANP pela descrição do SICRO (R$/t) e ICMS por UF; o
             # budget-engine calcula o preço posto na obra de cada origem.
@@ -1004,6 +1014,27 @@ INTEGRATIONS = [
                         "speed_ln", "speed_rp", "speed_pv", "loading_hours", "default_transporter_code",
                         "equipments",
                     ),
+                },
+            },
+            # Instalação de canteiro: quantitativos físicos (instalações e
+            # áreas) do orçamento.
+            {
+                "slug": "consultar-canteiro",
+                "name": "Consultar canteiro do orçamento",
+                "method": "GET",
+                "path": "/budgets/{budget_id}/canteiro",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"path": same_names("budget_id")},
+            },
+            {
+                "slug": "atualizar-canteiro",
+                "name": "Atualizar canteiro do orçamento",
+                "method": "PUT",
+                "path": "/budgets/{budget_id}/canteiro",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {
+                    "path": same_names("budget_id"),
+                    "body": same_names("manual_segment_length_km", "installations"),
                 },
             },
             # Relatórios do orçamento (planilha XLSX): gerados em segundo

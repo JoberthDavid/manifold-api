@@ -34,7 +34,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
                 ("budget-engine", AuthenticationType.MANIFOLD_JWT),
             },
         )
-        self.assertEqual(IntegrationOperation.objects.count(), 144)
+        self.assertEqual(IntegrationOperation.objects.count(), 147)
         bdi = IntegrationOperation.objects.get(slug="atualizar-bdi")
         self.assertEqual(bdi.integration.slug, "budget-engine")
         self.assertEqual((bdi.http_method, bdi.path), ("PUT", "/bdi/{bdi_id}"))
@@ -130,6 +130,13 @@ class ConfigureLocalEnvironmentTests(TestCase):
             <= set(asphalt.request_schema["body"])
         )
         self.assertNotIn("transport_pv", asphalt.request_schema["body"])
+        # Instalação de canteiro: a tela usa as três operações.
+        canteiro = IntegrationOperation.objects.get(slug="atualizar-canteiro")
+        self.assertEqual((canteiro.http_method, canteiro.path), ("PUT", "/budgets/{budget_id}/canteiro"))
+        self.assertEqual(set(canteiro.request_schema["body"]), {"manual_segment_length_km", "installations"})
+        self.assertTrue(IntegrationOperation.objects.filter(slug="consultar-canteiro").exists())
+        catalog = IntegrationOperation.objects.get(slug="listar-instalacoes-canteiro")
+        self.assertEqual(catalog.request_schema["authentication"]["scopes"], ["sicro:read"])
         self.assertEqual(freight.request_schema["authentication"]["scopes"], ["budgets:budgets:update"])
         schedule = IntegrationOperation.objects.get(slug="atualizar-cronograma")
         self.assertEqual((schedule.http_method, schedule.path), ("PUT", "/budgets/{budget_id}/schedule"))
@@ -243,8 +250,8 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual(tokens_again, {})
         self.assertIn("mantenha o token atual", output_again)
         self.assertEqual(JwtSigningKey.objects.count(), 1)
-        self.assertEqual(IntegrationOperation.objects.count(), 144)
-        self.assertEqual(TechnicalEndpoint.objects.count(), 144)
+        self.assertEqual(IntegrationOperation.objects.count(), 147)
+        self.assertEqual(TechnicalEndpoint.objects.count(), 147)
         self.assertEqual(ServiceCredential.objects.count(), 3)
         self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 22)
 

@@ -1,6 +1,6 @@
 # Operações Manifold — instalação de canteiro
 
-O código dos engines expõe as rotas abaixo. Como integrações e operações do gateway são registros de banco administrados pelo Manifold, cadastre as três operações e seus TechnicalEndpoints no ambiente antes de habilitar a tela Angular.
+O código dos engines expõe as rotas abaixo. As três operações estão em `apps/integrations/environment_setup.py`: `sincronizar_integracoes` (rodado pelo `atualizar.sh` da VPS) cria as operações e os TechnicalEndpoints.
 
 | Operação pública | Método | Path no serviço | Audiência | Escopo |
 |---|---|---|---|---|

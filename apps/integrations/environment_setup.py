@@ -1034,8 +1034,19 @@ INTEGRATIONS = [
                 "scopes": ["budgets:budgets:update"],
                 "schema": {
                     "path": same_names("budget_id"),
-                    "body": same_names("manual_segment_length_km", "installations"),
+                    "body": same_names(
+                        "manual_segment_length_km", "installations", "cmcc", "cmcc_source", "container_life_months"
+                    ),
                 },
+            },
+            # Composição do canteiro (Equação 16 do Manual de Custos, Vol. 06).
+            {
+                "slug": "criar-composicao-canteiro",
+                "name": "Criar composição do canteiro",
+                "method": "POST",
+                "path": "/budgets/{budget_id}/canteiro/composition",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("budget_id")},
             },
             # Relatórios do orçamento (planilha XLSX): gerados em segundo
             # plano; o arquivo volta em base64. Só leem o orçamento, então o

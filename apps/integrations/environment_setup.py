@@ -1035,7 +1035,8 @@ INTEGRATIONS = [
                 "schema": {
                     "path": same_names("budget_id"),
                     "body": same_names(
-                        "manual_segment_length_km", "installations", "cmcc", "cmcc_source", "container_life_months"
+                        "manual_segment_length_km", "installations", "cmcc", "cmcc_source", "container_life_months",
+                        "manual_cp",
                     ),
                 },
             },

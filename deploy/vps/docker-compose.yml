@@ -112,7 +112,7 @@ services:
       PORT: "8000"
       PERF_ENABLED: ${PERF_ENABLED:-False}
       # Endereço interno: sem Caddy nem TLS, com conexões reaproveitadas.
-      MANIFOLD_API_BASE_URL: http://manifold-api:8000
+      MANIFOLD_API_BASE_URL: ${MANIFOLD_INTERNAL_URL:-http://manifold-api:8000}
       MANIFOLD_JWKS_URL: https://manifold.${DOMAIN}/.well-known/jwks.json
       MANIFOLD_API_TOKEN: ${COMPOSITION_MANIFOLD_TOKEN:-pendente}
     healthcheck:
@@ -163,7 +163,7 @@ services:
       DJANGO_ALLOWED_HOSTS: budget.${DOMAIN},localhost,budget-engine
       DATABASE_URL: postgres://eng:${POSTGRES_PASSWORD}@postgres:5432/budget
       # Endereço interno: sem Caddy nem TLS, com conexões reaproveitadas.
-      MANIFOLD_API_BASE_URL: http://manifold-api:8000
+      MANIFOLD_API_BASE_URL: ${MANIFOLD_INTERNAL_URL:-http://manifold-api:8000}
       MANIFOLD_JWKS_URL: https://manifold.${DOMAIN}/.well-known/jwks.json
       MANIFOLD_API_TOKEN: ${BUDGET_MANIFOLD_TOKEN:-pendente}
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}

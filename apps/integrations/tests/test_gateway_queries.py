@@ -8,6 +8,7 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from django.db import connection
+from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
@@ -27,11 +28,21 @@ def fake_response():
     return response
 
 
-@patch("apps.perf.switch.is_on", return_value=False)
-@patch("apps.integrations.gateway.SESSION.request", return_value=fake_response())
-class GatewayQueryTests(IntegrationApiSecurityTests):
+class GatewayQueryTests(TestCase):
+    """Usa o cenário de IntegrationApiSecurityTests, sem herdar os testes dele."""
+
+    VGEO_PARAMETERS = IntegrationApiSecurityTests.VGEO_PARAMETERS
+    authenticate = IntegrationApiSecurityTests.authenticate
+
     def setUp(self):
-        super().setUp()
+        IntegrationApiSecurityTests.setUp(self)
+        for patcher in (
+            patch("apps.perf.switch.is_on", return_value=False),
+            patch("apps.integrations.gateway.SESSION.request", return_value=fake_response()),
+        ):
+            mock = patcher.start()
+            self.addCleanup(patcher.stop)
+        self.request_mock = mock
         JwtSigningKeyService.generate()
         self.integration.authentication_type = AuthenticationType.MANIFOLD_JWT
         self.integration.save()
@@ -48,7 +59,7 @@ class GatewayQueryTests(IntegrationApiSecurityTests):
         self.assertEqual(response.status_code, 200)
         return [query["sql"] for query in context.captured_queries]
 
-    def test_chamada_de_servico_faz_seis_consultas_sem_escrita(self, _request, _switch):
+    def test_chamada_de_servico_faz_seis_consultas_sem_escrita(self):
         self.call()  # primeira chamada grava o último uso
         queries = self.call()
 
@@ -56,7 +67,7 @@ class GatewayQueryTests(IntegrationApiSecurityTests):
         self.assertFalse([sql for sql in queries if sql.startswith("UPDATE")])
         self.assertFalse([sql for sql in queries if "accounts_session" in sql])
 
-    def test_ultimo_uso_e_gravado_no_maximo_uma_vez_por_minuto(self, _request, _switch):
+    def test_ultimo_uso_e_gravado_no_maximo_uma_vez_por_minuto(self):
         self.call()
         first = ServiceCredential.objects.get(pk=self.credential.pk).last_used_at
         self.assertIsNotNone(first)
@@ -70,7 +81,7 @@ class GatewayQueryTests(IntegrationApiSecurityTests):
         self.call()
         self.assertGreater(ServiceCredential.objects.get(pk=self.credential.pk).last_used_at, first)
 
-    def test_chave_decifrada_uma_vez(self, _request, _switch):
+    def test_chave_decifrada_uma_vez(self):
         JwtSigningKeyService._private_keys.clear()
         with patch(
             "apps.security.services.jwt_keys.JwtKeyEncryptionService.decrypt",
@@ -82,11 +93,11 @@ class GatewayQueryTests(IntegrationApiSecurityTests):
             self.call()
         self.assertEqual(decrypt.call_count, 1)
 
-    def test_chave_nova_vale_na_hora(self, request, _switch):
+    def test_chave_nova_vale_na_hora(self):
         import jwt
 
         self.call()
         new_key = JwtSigningKeyService.generate()
         self.call()
-        sent = request.call_args.kwargs["headers"]["Authorization"].split()[1]
+        sent = self.request_mock.call_args.kwargs["headers"]["Authorization"].split()[1]
         self.assertEqual(jwt.get_unverified_header(sent)["kid"], new_key.kid)

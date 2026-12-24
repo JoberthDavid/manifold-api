@@ -1051,6 +1051,16 @@ INTEGRATIONS = [
                     ),
                 },
             },
+            # Mapa do canteiro de obras (o mesmo ponto no canteiro, nos
+            # asfálticos e no NER), com as estações do NER e as origens.
+            {
+                "slug": "consultar-mapa-canteiro",
+                "name": "Consultar mapa do canteiro de obras",
+                "method": "GET",
+                "path": "/budgets/{budget_id}/site-map",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"path": same_names("budget_id")},
+            },
             # Composição do canteiro (Equação 16 do Manual de Custos, Vol. 06).
             {
                 "slug": "criar-composicao-canteiro",

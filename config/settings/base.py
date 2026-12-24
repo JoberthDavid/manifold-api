@@ -296,14 +296,13 @@ CORS_ALLOWED_ORIGINS = env_list(
 CORS_EXPOSE_HEADERS = ["Retry-After"]
 
 
-# Medição de desempenho (apps/perf): PERF_ENABLED=True liga. Mede cada
-# requisição (banco, Python, chamadas aos motores) e guarda no admin
-# (Desempenho). Desligada, nenhuma requisição é medida.
+# Medição de desempenho (apps/perf): liga e desliga no admin (Desempenho ›
+# Medições). Desligada, o middleware só confere a chave (lida a cada 5 s).
+# PERF_ENABLED=True no ambiente força a medição ligada.
 from apps.perf.timing import ENABLED as PERF_ENABLED  # noqa: E402
 
-if PERF_ENABLED:
-    MIDDLEWARE.insert(0, "apps.perf.middleware.ManifoldPerfMiddleware")
-    CORS_EXPOSE_HEADERS += ["Server-Timing", "X-Perf-Id"]
+MIDDLEWARE.insert(0, "apps.perf.middleware.ManifoldPerfMiddleware")
+CORS_EXPOSE_HEADERS += ["Server-Timing", "X-Perf-Id"]
 
 # Logs no stdout (o Railway guarda o que sai no console). Sem isto, em
 # produção (DEBUG=False) o Django não mostra os erros 500 em lugar nenhum.

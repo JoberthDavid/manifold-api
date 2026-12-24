@@ -14,9 +14,7 @@
   .perf-help { max-width: 960px; }
 </style>
 
-{% if not perf_enabled %}
-  <p class="errornote">A medição está desligada (PERF_ENABLED=False no .env).</p>
-{% endif %}
+{% include "admin/perf/switch.html" %}
 
 <form method="get" style="margin-bottom: 1em">
   Últimos <input type="text" name="dias" value="{{ days }}" size="4"> dias ·

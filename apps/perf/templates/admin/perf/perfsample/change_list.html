@@ -4,8 +4,6 @@
   {{ block.super }}
 {% endblock %}
 {% block content %}
-  {% if not perf_enabled %}
-    <p class="errornote">A medição está desligada (PERF_ENABLED=False no .env). As medições abaixo são de quando estava ligada.</p>
-  {% endif %}
+  {% include "admin/perf/switch.html" %}
   {{ block.super }}
 {% endblock %}

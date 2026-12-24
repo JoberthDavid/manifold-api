@@ -3,6 +3,7 @@
 import logging
 import re
 
+from apps.perf import switch
 from apps.perf.timing import PerfTimingMiddleware
 
 logger = logging.getLogger(__name__)
@@ -22,6 +23,10 @@ class ManifoldPerfMiddleware(PerfTimingMiddleware):
     O eng-app lê o X-Perf-Id e manda o tempo que o usuário viu
     (POST /api/perf/client/), que completa a mesma linha.
     """
+
+    def active(self, request) -> bool:
+        """A chave do admin (ou PERF_ENABLED); a marca X-Perf de fora não vale aqui."""
+        return switch.is_on()
 
     def record(self, request, response, values):
         path = request.path

@@ -5,11 +5,11 @@ from unittest.mock import patch
 import requests
 from django.core.management import call_command
 from django.http import HttpResponse
-from django.test import RequestFactory, TestCase, override_settings
+from django.test import RequestFactory, TestCase
 
 from apps.accounts.models import User
 from apps.integrations.models import AuthenticationType, HttpMethod, Integration, IntegrationOperation
-from apps.perf import timing
+from apps.perf import switch, timing
 from apps.perf.middleware import ManifoldPerfMiddleware, operation_name
 from apps.perf.models import PerfSample
 from apps.perf.summary import summarize
@@ -78,8 +78,19 @@ class TimingTests(TestCase):
         self.assertEqual(operation_name("/api/auth/me/"), "/api/auth/me/")
 
 
-class MiddlewareTests(TestCase):
+class SwitchedOnTestCase(TestCase):
+    """Chave do admin ligada durante o teste."""
+
     def setUp(self):
+        switch.turn(True, None, "teste@example.com")
+
+    def tearDown(self):
+        switch.forget()
+
+
+class MiddlewareTests(SwitchedOnTestCase):
+    def setUp(self):
+        super().setUp()
         self.user = User.objects.create_user(email="perf@example.com", password="x")
 
     def run_request(self, path, view):
@@ -128,11 +139,11 @@ class MiddlewareTests(TestCase):
         self.assertEqual(response.content, b"True")
 
 
-class ClientTimingTests(TestCase):
+class ClientTimingTests(SwitchedOnTestCase):
     def setUp(self):
+        super().setUp()
         self.sample = PerfSample.objects.create(method="GET", path="/api/x/", operation="x", total_ms=100)
 
-    @override_settings(PERF_ENABLED=True)
     def test_completa_o_tempo_do_navegador(self):
         response = self.client.post(
             "/api/perf/client/",
@@ -144,8 +155,8 @@ class ClientTimingTests(TestCase):
         self.assertEqual(self.sample.client_ms, 180)
         self.assertEqual(self.sample.browser_net_ms, 80)
 
-    @override_settings(PERF_ENABLED=False)
     def test_desligado_responde_404(self):
+        switch.turn(False, None, "teste@example.com")
         response = self.client.post("/api/perf/client/", {"samples": []}, content_type="application/json")
         self.assertEqual(response.status_code, 404)
 
@@ -211,3 +222,56 @@ class BenchmarkCommandTests(TestCase):
         out = StringIO()
         call_command("resumo_desempenho", stdout=out)
         self.assertIn("budget-engine/listar-projetos", out.getvalue())
+
+
+class SwitchTests(TestCase):
+    def tearDown(self):
+        switch.forget()
+
+    def test_desligada_nao_mede_nem_guarda(self):
+        switch.turn(False, None, "a@example.com")
+        request = RequestFactory().get("/api/auth/me/")
+        response = ManifoldPerfMiddleware(lambda request: HttpResponse("ok"))(request)
+        self.assertFalse(response.has_header("Server-Timing"))
+        self.assertFalse(PerfSample.objects.exists())
+
+    def test_prazo_vencido_desliga_sozinha(self):
+        from django.utils import timezone
+
+        from apps.perf.models import PerfSwitch
+
+        switch.turn(True, 1, "a@example.com")
+        self.assertTrue(switch.is_on())
+        PerfSwitch.objects.filter(pk=1).update(until=timezone.now() - timezone.timedelta(minutes=1))
+        switch.forget()
+        self.assertFalse(switch.is_on())
+
+    @patch("requests.adapters.HTTPAdapter.send", side_effect=fake_engine_response)
+    def test_marca_as_chamadas_aos_motores(self, send):
+        switch.turn(True, None, "a@example.com")
+        request = RequestFactory().get("/api/integrations/budget-engine/listar/")
+        request.user = User.objects.create_user(email="b@example.com", password="x")
+
+        def view(request):
+            requests.get("http://budget.local/x")
+            return HttpResponse("ok")
+
+        ManifoldPerfMiddleware(view)(request)
+        sent = send.call_args.args[0]
+        self.assertEqual(sent.headers["X-Perf"], "1")
+
+    def test_botoes_do_admin(self):
+        admin = User.objects.create_superuser(email="adm@example.com", password="x")
+        self.client.force_login(admin)
+        page = self.client.get("/admin/perf/perfsample/")
+        self.assertContains(page, "desligada")
+        self.assertContains(page, 'value="Ligar"')
+
+        response = self.client.post("/admin/perf/perfsample/chave/", {"acao": "ligar", "horas": "4"})
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(switch.is_on())
+        self.assertContains(self.client.get("/admin/perf/perfsample/"), 'value="Desligar"')
+
+        self.client.post("/admin/perf/perfsample/chave/", {"acao": "desligar"})
+        self.assertFalse(switch.is_on())
+        self.assertEqual(self.client.get("/admin/perf/perfsample/chave/").status_code, 405)

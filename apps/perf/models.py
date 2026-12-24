@@ -77,3 +77,25 @@ class PerfSample(models.Model):
             deep_queries=int(values.get("deep-queries", 0)),
             **fields,
         )
+
+
+class PerfSwitch(models.Model):
+    """Liga e desliga a medição pelo admin (uma linha só)."""
+
+    enabled = models.BooleanField("ligada", default=False)
+    until = models.DateTimeField("desliga sozinha em", null=True, blank=True)
+    changed_by = models.CharField("alterada por", max_length=254, blank=True)
+    changed_at = models.DateTimeField("alterada em", auto_now=True)
+
+    class Meta:
+        db_table = "perf_switch"
+        verbose_name = "chave da medição"
+        verbose_name_plural = "chave da medição"
+
+    def __str__(self) -> str:
+        return "ligada" if self.enabled else "desligada"
+
+    @classmethod
+    def load(cls) -> "PerfSwitch":
+        switch, _ = cls.objects.get_or_create(pk=1)
+        return switch

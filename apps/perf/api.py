@@ -1,6 +1,5 @@
 from datetime import timedelta
 
-from django.conf import settings
 from django.http import Http404
 from django.utils import timezone
 from rest_framework import status
@@ -8,6 +7,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.perf import switch
 from apps.perf.models import PerfSample
 
 
@@ -23,7 +23,7 @@ class ClientTimingView(APIView):
     MAX_ITEMS = 100
 
     def post(self, request):
-        if not getattr(settings, "PERF_ENABLED", False):
+        if not switch.is_on():
             raise Http404
         items = request.data.get("samples") if isinstance(request.data, dict) else None
         if not isinstance(items, list):

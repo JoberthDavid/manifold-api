@@ -5,15 +5,14 @@ Mede cada requisição em todos os serviços para achar o gargalo: **banco**,
 
 ## Ligar e desligar
 
-No `.env` da VPS (`/opt/eng/manifold-api/deploy/vps/.env`):
+No admin do manifold › Desempenho › **Medições**: o quadro "Medição" no
+topo tem o botão **Ligar** (por 1 h, 4 h, 24 h ou até desligar) e
+**Desligar**. Vale na hora, sem reiniciar nada: o manifold marca as
+chamadas que faz aos motores (cabeçalho `X-Perf: 1`) e eles medem só
+essas. Passado o prazo escolhido, desliga sozinha.
 
-```
-PERF_ENABLED=True
-```
-
-Depois `docker compose up -d`. Para desligar, `PERF_ENABLED=False` e
-`docker compose up -d` de novo. Desligada, nada é medido; as medições já
-feitas continuam no admin.
+Emergência: `PERF_ENABLED=True` no `.env` e `docker compose up -d` forçam
+a medição ligada em todos os serviços (o botão então não desliga).
 
 ## O que é medido
 
@@ -80,8 +79,9 @@ aproximada.
 
 1. `PERF_ENABLED` fora do `.env` e do `deploy/vps/docker-compose.yml`.
 2. manifold-api: apagar `apps/perf`, tirar `"apps.perf"` do
-   `INSTALLED_APPS`, o bloco `PERF_ENABLED` do `config/settings/base.py` e
-   a rota `api/perf/` do `config/urls.py`; no banco, `DROP TABLE perf_samples`.
+   `INSTALLED_APPS`, o bloco "Medição de desempenho" do
+   `config/settings/base.py` e a rota `api/perf/` do `config/urls.py`; no
+   banco, `DROP TABLE perf_samples, perf_switch`.
 3. budget-engine e pricebook-engine: apagar `config/perf_timing.py` e o
    bloco no `config/settings.py`; composition-engine: `app/perf_timing.py`
    e o bloco no `app/main.py`.

@@ -1,0 +1,30 @@
+<div class="module" style="padding: 10px 12px; margin-bottom: 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap">
+  <strong>Medição:</strong>
+  {% if perf_forced %}
+    <span style="color: var(--message-success-fg, green)">ligada pelo PERF_ENABLED do .env</span>
+    <span class="help">(o botão não desliga; troque para False no .env e rode docker compose up -d)</span>
+  {% elif perf_on %}
+    <span style="color: var(--message-success-fg, green)">● ligada</span>
+    <span class="help">
+      {% if perf_switch.until %}desliga sozinha em {{ perf_switch.until|date:"d/m H:i" }}{% else %}até desligar{% endif %}
+      · por {{ perf_switch.changed_by|default:"—" }}
+    </span>
+    <form method="post" action="{% url 'admin:perf_perfsample_switch' %}" style="margin: 0">
+      {% csrf_token %}
+      <input type="hidden" name="acao" value="desligar">
+      <input type="hidden" name="voltar" value="{{ request.get_full_path }}">
+      <input type="submit" value="Desligar">
+    </form>
+  {% else %}
+    <span>○ desligada{% if perf_expired %} (o prazo acabou){% endif %}</span>
+    <form method="post" action="{% url 'admin:perf_perfsample_switch' %}" style="margin: 0; display: flex; gap: 6px; align-items: center">
+      {% csrf_token %}
+      <input type="hidden" name="acao" value="ligar">
+      <input type="hidden" name="voltar" value="{{ request.get_full_path }}">
+      <select name="horas">
+        {% for value, label in perf_durations %}<option value="{{ value }}" {% if value == "4" %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <input type="submit" class="default" value="Ligar">
+    </form>
+  {% endif %}
+</div>

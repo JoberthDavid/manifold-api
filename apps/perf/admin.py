@@ -1,9 +1,26 @@
-from django.conf import settings
-from django.contrib import admin
+from django.contrib import admin, messages
+from django.http import HttpResponseNotAllowed, HttpResponseRedirect
 from django.template.response import TemplateResponse
-from django.urls import path
+from django.urls import path, reverse
+from django.utils import timezone
 
-from apps.perf.models import PerfSample
+from apps.perf import switch, timing
+from apps.perf.models import PerfSample, PerfSwitch
+
+DURATIONS = (("1", "1 hora"), ("4", "4 horas"), ("24", "24 horas"), ("", "até desligar"))
+
+
+def switch_context():
+    """Estado da chave para os templates."""
+    current = PerfSwitch.load()
+    on = timing.ENABLED or switch._read()
+    return {
+        "perf_on": on,
+        "perf_forced": timing.ENABLED,
+        "perf_switch": current,
+        "perf_durations": DURATIONS,
+        "perf_expired": current.enabled and not on,
+    }
 from apps.perf.summary import CATEGORIES, PARTS, summarize
 
 
@@ -55,12 +72,37 @@ class PerfSampleAdmin(admin.ModelAdmin):
     def get_urls(self):
         return [
             path("resumo/", self.admin_site.admin_view(self.summary_view), name="perf_perfsample_summary"),
+            path("chave/", self.admin_site.admin_view(self.switch_view), name="perf_perfsample_switch"),
             *super().get_urls(),
         ]
 
     def changelist_view(self, request, extra_context=None):
-        extra_context = {**(extra_context or {}), "perf_enabled": getattr(settings, "PERF_ENABLED", False)}
-        return super().changelist_view(request, extra_context)
+        return super().changelist_view(request, {**(extra_context or {}), **switch_context()})
+
+    def switch_view(self, request):
+        """Botões Ligar/Desligar (POST), com volta para a tela de onde veio."""
+        if request.method != "POST":
+            return HttpResponseNotAllowed(["POST"])
+        if not request.user.has_perm("perf.change_perfswitch") and not request.user.is_superuser:
+            messages.error(request, "Sem permissão para ligar ou desligar a medição.")
+        else:
+            on = request.POST.get("acao") == "ligar"
+            try:
+                hours = float(request.POST.get("horas") or 0) or None
+            except ValueError:
+                hours = None
+            current = switch.turn(on, hours, request.user.email)
+            if not on:
+                messages.success(request, "Medição desligada.")
+            elif current.until:
+                until = timezone.localtime(current.until).strftime("%d/%m %H:%M")
+                messages.success(request, f"Medição ligada até {until}. Os motores passam a medir junto.")
+            else:
+                messages.success(request, "Medição ligada até desligar. Os motores passam a medir junto.")
+        target = request.POST.get("voltar") or reverse("admin:perf_perfsample_changelist")
+        if not target.startswith("/"):
+            target = reverse("admin:perf_perfsample_changelist")
+        return HttpResponseRedirect(target)
 
     def summary_view(self, request):
         try:
@@ -81,6 +123,6 @@ class PerfSampleAdmin(admin.ModelAdmin):
             "source": source or "",
             "operation": operation or "",
             "sources": PerfSample.Source.choices,
-            "perf_enabled": getattr(settings, "PERF_ENABLED", False),
+            **switch_context(),
         }
         return TemplateResponse(request, "admin/perf/summary.html", context)

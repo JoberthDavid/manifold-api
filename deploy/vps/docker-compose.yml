@@ -158,6 +158,9 @@ services:
       MANIFOLD_JWKS_URL: https://manifold.${DOMAIN}/.well-known/jwks.json
       MANIFOLD_API_TOKEN: ${BUDGET_MANIFOLD_TOKEN:-pendente}
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
+    # Cache dos tiles do OpenStreetMap dos mapas do relatório XLSX.
+    volumes:
+      - budget-map-tiles:/var/cache/osm-tiles
     command: >-
       sh -c "python manage.py migrate --noinput
       && exec gunicorn config.wsgi --bind 0.0.0.0:8000 --threads 8 --timeout 120 --access-logfile -"
@@ -204,5 +207,6 @@ services:
 
 volumes:
   postgres-data:
+  budget-map-tiles:
   caddy-data:
   caddy-config:

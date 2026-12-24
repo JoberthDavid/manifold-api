@@ -1090,4 +1090,4 @@ def test_sessao_compartilhada_sem_cookies_e_com_https_no_proxy():
 
     assert SESSION.headers["X-Forwarded-Proto"] == "https"
     assert SESSION.get_adapter("http://budget-engine:8000").poolmanager.connection_pool_kw["maxsize"] == 32
-    assert SESSION.cookies._policy.allowed_domains() == []
+    assert SESSION.cookies._policy.allowed_domains() == ()

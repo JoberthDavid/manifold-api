@@ -198,6 +198,19 @@ INTEGRATIONS = [
             # Insumos explodidos e valorizados (UC7): a curva ABC de insumos
             # do budget-engine chama esta operação para cada composição.
             {
+                # Insumos valorizados de várias composições numa chamada
+                # (codes); as consultas ao pricebook saem uma vez por código.
+                "slug": "valorizar-insumos-composicoes-lote",
+                "name": "Valorizar insumos de composições em lote",
+                "method": "POST",
+                "path": "/compositions/inputs-batch",
+                "scopes": ["composition:calculate"],
+                "schema": {
+                    "query": COMPOSITION_CONTEXT,
+                    "body": same_names("codes", "input_values", "compositions"),
+                },
+            },
+            {
                 "slug": "valorizar-insumos-composicao",
                 "name": "Valorizar insumos da composição",
                 "method": "POST",
@@ -1650,6 +1663,7 @@ SERVICES = {
             ("composition-engine", "calcular-composicao"),
             ("composition-engine", "calcular-composicoes-lote"),
             ("composition-engine", "valorizar-insumos-composicao"),
+            ("composition-engine", "valorizar-insumos-composicoes-lote"),
             # Relatórios: marcha de cálculo de cada composição (principais e auxiliares).
             ("composition-engine", "calcular-detalhe-composicao"),
             ("composition-engine", "fatores-transporte-composicao"),

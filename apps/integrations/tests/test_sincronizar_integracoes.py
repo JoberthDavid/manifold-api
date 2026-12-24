@@ -19,7 +19,7 @@ def run(*args):
 class SincronizarIntegracoesTests(TestCase):
     def test_cria_endpoints_sem_token_e_usa_o_dominio(self):
         output = run("--manifold-url", "https://manifold.exemplo.com.br")
-        self.assertEqual(IntegrationOperation.objects.count(), 151)
+        self.assertEqual(IntegrationOperation.objects.count(), 152)
         self.assertTrue(
             TechnicalEndpoint.objects.filter(
                 http_method="GET", path="/api/integrations/budget-engine/consultar-finalizacao-orcamento/"

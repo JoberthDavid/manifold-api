@@ -98,7 +98,7 @@ class IntegrationGatewayTests(LiveServerTestCase):
 
         return response
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_get_request_builds_path_query_and_headers(
         self,
         request,
@@ -135,7 +135,7 @@ class IntegrationGatewayTests(LiveServerTestCase):
             },
         )
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_post_request_builds_json_body(
         self,
         request,
@@ -175,7 +175,7 @@ class IntegrationGatewayTests(LiveServerTestCase):
             },
         )
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_null_is_sent_in_body_but_not_in_query(
         self,
         request,
@@ -207,7 +207,7 @@ class IntegrationGatewayTests(LiveServerTestCase):
             json={"link_id": None, "factor": "2"},
         )
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_request_without_optional_sections(
         self,
         request,
@@ -246,7 +246,7 @@ class IntegrationGatewayTests(LiveServerTestCase):
                 },
             )
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_missing_query_parameter_is_not_sent(self, request):
         # Parâmetros do schema são opcionais: o que falta não vai na query.
         request.return_value = self._response()
@@ -265,7 +265,7 @@ class IntegrationGatewayTests(LiveServerTestCase):
         self.assertEqual(kwargs["params"], {"limit": "10"})
         self.assertEqual(kwargs["headers"]["X-Test"], "abc")
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_missing_header_parameter_is_not_sent(self, request):
         request.return_value = self._response()
 
@@ -322,7 +322,7 @@ class IntegrationGatewayTests(LiveServerTestCase):
                 },
             )
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_timeout(
         self,
         request,
@@ -342,7 +342,7 @@ class IntegrationGatewayTests(LiveServerTestCase):
                 },
             )
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_request_exception(
         self,
         request,
@@ -362,7 +362,7 @@ class IntegrationGatewayTests(LiveServerTestCase):
                 },
             )
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_401_raises_credential_error(
         self,
         request,
@@ -383,7 +383,7 @@ class IntegrationGatewayTests(LiveServerTestCase):
                 },
             )
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_403_raises_credential_error(
         self,
         request,
@@ -404,7 +404,7 @@ class IntegrationGatewayTests(LiveServerTestCase):
                 },
             )
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_other_http_error(
         self,
         request,
@@ -425,7 +425,7 @@ class IntegrationGatewayTests(LiveServerTestCase):
                 },
             )
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_json_response(
         self,
         request,
@@ -453,7 +453,7 @@ class IntegrationGatewayTests(LiveServerTestCase):
             },
         )
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_text_response(
         self,
         request,
@@ -481,7 +481,7 @@ class IntegrationGatewayTests(LiveServerTestCase):
 
         self.assertEqual(result, "OK")
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_empty_response(
         self,
         request,
@@ -502,7 +502,7 @@ class IntegrationGatewayTests(LiveServerTestCase):
 
         self.assertIsNone(result)
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_api_key_authentication_is_added_to_headers(
         self,
         request,
@@ -555,7 +555,7 @@ class IntegrationGatewayTests(LiveServerTestCase):
             },
         )
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_bearer_token_authentication_is_added_to_headers(
         self,
         request,
@@ -602,7 +602,7 @@ class IntegrationGatewayTests(LiveServerTestCase):
             },
         )
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_basic_authentication_is_added_to_request(
         self,
         request,
@@ -654,7 +654,7 @@ class IntegrationGatewayTests(LiveServerTestCase):
             ),
         )
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_none_authentication_does_not_add_credentials(
         self,
         request,
@@ -677,7 +677,7 @@ class IntegrationGatewayTests(LiveServerTestCase):
         self.assertNotIn("_manifold_jwt", call_kwargs)
 
     @patch("apps.integrations.gateway.JwtTokenService.issue")
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_manifold_jwt_is_issued_and_sent_to_requests(
         self,
         request,
@@ -733,7 +733,7 @@ class IntegrationGatewayTests(LiveServerTestCase):
             call_kwargs,
         )
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_manifold_jwt_is_a_valid_signed_token(
         self,
         request,
@@ -806,7 +806,7 @@ class IntegrationGatewayTests(LiveServerTestCase):
         self.assertIn("iat", payload)
         self.assertIn("exp", payload)
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_manifold_jwt_is_validated_using_manifold_jwks(
         self,
         request,
@@ -881,7 +881,7 @@ class IntegrationGatewayTests(LiveServerTestCase):
         self.assertIn("iat", payload)
         self.assertIn("exp", payload)
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_authentication_headers_do_not_replace_operation_headers(
         self,
         request,
@@ -934,7 +934,7 @@ class IntegrationGatewayTests(LiveServerTestCase):
             "secret",
         )
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_put_request_builds_path_and_json_body(self, request):
         operation = IntegrationOperation.objects.create(
             integration=self.integration,
@@ -974,7 +974,7 @@ class IntegrationGatewayTests(LiveServerTestCase):
 
         self.assertEqual(result, {"result": "ok"})
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_patch_request_builds_path_and_json_body(self, request):
         operation = IntegrationOperation.objects.create(
             integration=self.integration,
@@ -1009,7 +1009,7 @@ class IntegrationGatewayTests(LiveServerTestCase):
             },
         )
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_delete_request_builds_path(self, request):
         operation = IntegrationOperation.objects.create(
             integration=self.integration,
@@ -1041,7 +1041,7 @@ class IntegrationGatewayTests(LiveServerTestCase):
 
         self.assertIsNone(result)
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_client_error_is_forwarded_when_operation_asks(
         self,
         request,
@@ -1067,7 +1067,7 @@ class IntegrationGatewayTests(LiveServerTestCase):
         self.assertEqual(context.exception.status_code, 409)
         self.assertEqual(context.exception.payload, body)
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_client_error_stays_generic_without_the_flag(
         self,
         request,
@@ -1083,3 +1083,11 @@ class IntegrationGatewayTests(LiveServerTestCase):
                 operation=self.operation,
                 parameters={"resource_id": "123"},
             )
+
+
+def test_sessao_compartilhada_sem_cookies_e_com_https_no_proxy():
+    from apps.integrations.gateway import SESSION
+
+    assert SESSION.headers["X-Forwarded-Proto"] == "https"
+    assert SESSION.get_adapter("http://budget-engine:8000").poolmanager.connection_pool_kw["maxsize"] == 32
+    assert SESSION.cookies._policy.allowed_domains() == []

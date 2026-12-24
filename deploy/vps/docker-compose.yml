@@ -39,12 +39,14 @@ x-pricebook-env: &pricebook-env
   DEBUG: "False"
   PERF_ENABLED: ${PERF_ENABLED:-False}
   SECRET_KEY: ${PRICEBOOK_SECRET_KEY:?defina PRICEBOOK_SECRET_KEY no .env}
-  ALLOWED_HOSTS: pricebook.${DOMAIN},localhost
+  # pricebook-engine: chamado pelo manifold no endereço interno.
+  ALLOWED_HOSTS: pricebook.${DOMAIN},localhost,pricebook-engine
   DATABASE_URL: postgres://eng:${POSTGRES_PASSWORD}@postgres:5432/pricebook
   AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:?defina AWS_ACCESS_KEY_ID no .env}
   AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:?defina AWS_SECRET_ACCESS_KEY no .env}
   AWS_STORAGE_BUCKET_NAME: ${AWS_STORAGE_BUCKET_NAME:?defina AWS_STORAGE_BUCKET_NAME no .env}
   AWS_S3_REGION_NAME: ${AWS_S3_REGION_NAME:?defina AWS_S3_REGION_NAME no .env}
+  # Público de propósito: só o worker (validações em lote) usa, com urllib.
   MANIFOLD_API_BASE_URL: https://manifold.${DOMAIN}
   MANIFOLD_JWKS_URL: https://manifold.${DOMAIN}/.well-known/jwks.json
   MANIFOLD_SERVICE_TOKEN: ${PRICEBOOK_MANIFOLD_TOKEN:-pendente}
@@ -74,7 +76,8 @@ services:
       dockerfile: docker/Dockerfile
     environment:
       DJANGO_SECRET_KEY: ${MANIFOLD_SECRET_KEY:?defina MANIFOLD_SECRET_KEY no .env}
-      DJANGO_ALLOWED_HOSTS: manifold.${DOMAIN},localhost
+      # manifold-api: os motores chamam pelo endereço interno.
+      DJANGO_ALLOWED_HOSTS: manifold.${DOMAIN},localhost,manifold-api
       DJANGO_CORS_ALLOWED_ORIGINS: https://app.${DOMAIN}
       ENG_APP_URL: https://app.${DOMAIN}
       DATABASE_URL: postgres://eng:${POSTGRES_PASSWORD}@postgres:5432/manifold
@@ -108,7 +111,8 @@ services:
     environment:
       PORT: "8000"
       PERF_ENABLED: ${PERF_ENABLED:-False}
-      MANIFOLD_API_BASE_URL: https://manifold.${DOMAIN}
+      # Endereço interno: sem Caddy nem TLS, com conexões reaproveitadas.
+      MANIFOLD_API_BASE_URL: http://manifold-api:8000
       MANIFOLD_JWKS_URL: https://manifold.${DOMAIN}/.well-known/jwks.json
       MANIFOLD_API_TOKEN: ${COMPOSITION_MANIFOLD_TOKEN:-pendente}
     healthcheck:
@@ -156,9 +160,10 @@ services:
     environment:
       DJANGO_SECRET_KEY: ${BUDGET_SECRET_KEY:?defina BUDGET_SECRET_KEY no .env}
       PERF_ENABLED: ${PERF_ENABLED:-False}
-      DJANGO_ALLOWED_HOSTS: budget.${DOMAIN},localhost
+      DJANGO_ALLOWED_HOSTS: budget.${DOMAIN},localhost,budget-engine
       DATABASE_URL: postgres://eng:${POSTGRES_PASSWORD}@postgres:5432/budget
-      MANIFOLD_API_BASE_URL: https://manifold.${DOMAIN}
+      # Endereço interno: sem Caddy nem TLS, com conexões reaproveitadas.
+      MANIFOLD_API_BASE_URL: http://manifold-api:8000
       MANIFOLD_JWKS_URL: https://manifold.${DOMAIN}/.well-known/jwks.json
       MANIFOLD_API_TOKEN: ${BUDGET_MANIFOLD_TOKEN:-pendente}
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}

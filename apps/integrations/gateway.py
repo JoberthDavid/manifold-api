@@ -13,6 +13,32 @@ from apps.integrations.models import Integration, IntegrationOperation
 from apps.security.services.jwt_tokens import JwtTokenService
 
 
+
+def _build_session() -> requests.Session:
+    """Sessão HTTP do processo, compartilhada pelas threads do gunicorn.
+
+    Reaproveita as conexões com os motores (keep-alive) em vez de abrir uma
+    conexão TCP/TLS nova a cada chamada. Não guarda cookies: a sessão serve
+    a todos os usuários. X-Forwarded-Proto: https deixa os motores chamados
+    pelo endereço interno (http://budget-engine:8000) aceitarem a chamada
+    sem redirecionar para o HTTPS público; pelo Caddy, ele sobrescreve.
+    """
+    from http.cookiejar import DefaultCookiePolicy
+
+    from requests.adapters import HTTPAdapter
+
+    session = requests.Session()
+    adapter = HTTPAdapter(pool_connections=8, pool_maxsize=32)
+    session.mount("http://", adapter)
+    session.mount("https://", adapter)
+    session.cookies.set_policy(DefaultCookiePolicy(allowed_domains=[]))
+    session.headers["X-Forwarded-Proto"] = "https"
+    return session
+
+
+SESSION = _build_session()
+
+
 class IntegrationGateway:
     def __init__(self, integration: Integration):
         if not isinstance(integration, Integration):
@@ -75,7 +101,7 @@ class IntegrationGateway:
         )
 
         try:
-            response = requests.request(
+            response = SESSION.request(
                 method=operation.http_method,
                 url=url,
                 timeout=self.integration.timeout,

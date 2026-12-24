@@ -119,7 +119,7 @@ class VgeoIntegrationTests(TestCase):
 
         return response
     
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_vgeo_request_uses_real_parameters(
         self,
         mock_request,
@@ -148,7 +148,7 @@ class VgeoIntegrationTests(TestCase):
         self.assertEqual(kwargs["method"], "GET")
         self.assertEqual(kwargs["params"], self.VGEO_PARAMETERS)
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_vgeo_response_is_returned_unchanged(
         self,
         mock_request,
@@ -180,7 +180,7 @@ class VgeoIntegrationTests(TestCase):
             "19.922263025124039",
         )
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_vgeo_url_is_built_from_integration_configuration(
         self,
         mock_request,

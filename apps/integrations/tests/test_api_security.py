@@ -273,7 +273,7 @@ class IntegrationApiSecurityTests(TestCase):
             401,
         )
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_authorized_request_reaches_gateway(
         self,
         mock_request,

@@ -120,6 +120,29 @@ Para uma VPS que já está no ar com o sslip.io:
 4. Rode o passo 6 de novo, com `D=orcamentoinfra.com.br`, para o manifold apontar as integrações para os endereços novos. Os tokens continuam valendo, e o script não gera tokens novos para quem já tem.
 5. Abra `https://app.orcamentoinfra.com.br` e faça login de novo (a sessão do endereço antigo não vale no novo).
 
+### Endereços internos (desempenho)
+
+Os serviços rodam na mesma VPS e devem se chamar pela rede interna do
+Docker, sem passar por Caddy e TLS:
+
+- motores → manifold: já vem no compose (`MANIFOLD_API_BASE_URL:
+  http://manifold-api:8000` no budget e no composition);
+- manifold → motores: no admin, Integrações › **Ambiente**, troque os três
+  endereços dos motores e clique em Sincronizar integrações:
+
+  | Campo | Endereço interno |
+  |---|---|
+  | pricebook-engine | `http://pricebook-engine:8000` |
+  | composition-engine | `http://composition-engine:8000` |
+  | budget-engine | `http://budget-engine:8000` |
+
+  O endereço do manifold-api continua o público.
+
+As chamadas internas levam `X-Forwarded-Proto: https`, para os serviços não
+redirecionarem para o HTTPS público; as portas 8000 não são expostas fora
+da VPS. Para voltar ao caminho público, ponha os endereços
+`https://<serviço>.<domínio>` de volta no Ambiente e sincronize.
+
 ## 7. Usuários, grupos e equipes
 
 **Antes de convidar alguém, configure o e-mail.** Sem SMTP nenhum convite

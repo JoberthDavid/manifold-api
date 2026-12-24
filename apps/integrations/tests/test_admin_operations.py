@@ -79,7 +79,7 @@ class OperationAdminTests(TestCase):
         self.assertEqual(len(schema_problems(AuthenticationType.NONE, {"authentication": {"audience": "x"}})), 1)
         self.assertEqual(schema_problems(AuthenticationType.NONE, {"query": {}}), [])
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_test_view_runs_the_operation(self, request):
         request.return_value = response(json_data={"results": [{"code": "4915757"}]})
         url = reverse("admin:integrations_integrationoperation_test", args=[self.operation.pk])
@@ -92,7 +92,7 @@ class OperationAdminTests(TestCase):
         self.assertContains(result, "4915757")
         self.assertEqual(request.call_args.kwargs["params"], {"generic_item__code__in": "4915757"})
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_test_view_shows_the_destination_error(self, request):
         request.return_value = response(401, {"detail": "Token JWT inválido: audience diferente de 'x'"})
         result = self.client.post(
@@ -119,7 +119,7 @@ class GatewayErrorDetailTests(TestCase):
             integration=self.integration, name="Ler", http_method=HttpMethod.GET, path="/x/"
         )
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_credential_errors_carry_the_destination_detail(self, request):
         request.return_value = response(401, {"detail": "O subject do JWT não possui o formato esperado."})
         with self.assertRaisesMessage(
@@ -128,7 +128,7 @@ class GatewayErrorDetailTests(TestCase):
         ):
             IntegrationGateway(self.integration).execute(operation=self.operation)
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_other_errors_carry_the_destination_detail(self, request):
         request.return_value = response(404, {"detail": "Composição 0919013 não encontrada"})
         with self.assertRaisesMessage(
@@ -136,7 +136,7 @@ class GatewayErrorDetailTests(TestCase):
         ):
             IntegrationGateway(self.integration).execute(operation=self.operation)
 
-    @patch("apps.integrations.gateway.requests.request")
+    @patch("apps.integrations.gateway.SESSION.request")
     def test_text_and_empty_bodies(self, request):
         request.return_value = response(500, text="  erro   interno  ")
         with self.assertRaisesMessage(IntegrationNotConfiguredError, "A integração retornou HTTP 500: erro interno."):

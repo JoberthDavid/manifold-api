@@ -37,6 +37,7 @@ x-python-health: &python-health
 
 x-pricebook-env: &pricebook-env
   DEBUG: "False"
+  PERF_ENABLED: ${PERF_ENABLED:-False}
   SECRET_KEY: ${PRICEBOOK_SECRET_KEY:?defina PRICEBOOK_SECRET_KEY no .env}
   ALLOWED_HOSTS: pricebook.${DOMAIN},localhost
   DATABASE_URL: postgres://eng:${POSTGRES_PASSWORD}@postgres:5432/pricebook
@@ -87,6 +88,7 @@ services:
       EMAIL_USE_TLS: ${EMAIL_USE_TLS:-True}
       EMAIL_USE_SSL: ${EMAIL_USE_SSL:-False}
       MANIFOLD_REQUIRE_2FA: ${MANIFOLD_REQUIRE_2FA:-True}
+      PERF_ENABLED: ${PERF_ENABLED:-False}
       DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-Orçamento Infra <noreply@${DOMAIN}>}
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
     command: >-
@@ -105,6 +107,7 @@ services:
       context: ${REPOS_DIR:-../../..}/composition-engine
     environment:
       PORT: "8000"
+      PERF_ENABLED: ${PERF_ENABLED:-False}
       MANIFOLD_API_BASE_URL: https://manifold.${DOMAIN}
       MANIFOLD_JWKS_URL: https://manifold.${DOMAIN}/.well-known/jwks.json
       MANIFOLD_API_TOKEN: ${COMPOSITION_MANIFOLD_TOKEN:-pendente}
@@ -152,6 +155,7 @@ services:
       dockerfile: docker/Dockerfile
     environment:
       DJANGO_SECRET_KEY: ${BUDGET_SECRET_KEY:?defina BUDGET_SECRET_KEY no .env}
+      PERF_ENABLED: ${PERF_ENABLED:-False}
       DJANGO_ALLOWED_HOSTS: budget.${DOMAIN},localhost
       DATABASE_URL: postgres://eng:${POSTGRES_PASSWORD}@postgres:5432/budget
       MANIFOLD_API_BASE_URL: https://manifold.${DOMAIN}

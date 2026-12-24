@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "apps.integrations",
     "apps.communications",
     "apps.security",
+    "apps.perf",
 ]
 
 
@@ -293,6 +294,16 @@ CORS_ALLOWED_ORIGINS = env_list(
 # O eng-app lê o Retry-After do 429 (limite de tentativas) para dizer
 # quantos minutos esperar; sem expor, o navegador esconde o cabeçalho.
 CORS_EXPOSE_HEADERS = ["Retry-After"]
+
+
+# Medição de desempenho (apps/perf): PERF_ENABLED=True liga. Mede cada
+# requisição (banco, Python, chamadas aos motores) e guarda no admin
+# (Desempenho). Desligada, nenhuma requisição é medida.
+from apps.perf.timing import ENABLED as PERF_ENABLED  # noqa: E402
+
+if PERF_ENABLED:
+    MIDDLEWARE.insert(0, "apps.perf.middleware.ManifoldPerfMiddleware")
+    CORS_EXPOSE_HEADERS += ["Server-Timing", "X-Perf-Id"]
 
 # Logs no stdout (o Railway guarda o que sai no console). Sem isto, em
 # produção (DEBUG=False) o Django não mostra os erros 500 em lugar nenhum.

@@ -1,0 +1,11 @@
+{% extends "admin/change_list.html" %}
+{% block object-tools-items %}
+  <li><a href="{% url 'admin:perf_perfsample_summary' %}">Resumo por operação</a></li>
+  {{ block.super }}
+{% endblock %}
+{% block content %}
+  {% if not perf_enabled %}
+    <p class="errornote">A medição está desligada (PERF_ENABLED=False no .env). As medições abaixo são de quando estava ligada.</p>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}

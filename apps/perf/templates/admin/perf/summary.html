@@ -1,0 +1,65 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Início</a> ›
+  <a href="{% url 'admin:perf_perfsample_changelist' %}">Medições</a> › Resumo
+</div>
+{% endblock %}
+{% block content %}
+<style>
+  .perf-table td, .perf-table th { text-align: right; white-space: nowrap; }
+  .perf-table td:first-child, .perf-table th:first-child { text-align: left; white-space: normal; }
+  .perf-hot { font-weight: bold; color: var(--error-fg, #ba2121); }
+  .perf-help { max-width: 960px; }
+</style>
+
+{% if not perf_enabled %}
+  <p class="errornote">A medição está desligada (PERF_ENABLED=False no .env).</p>
+{% endif %}
+
+<form method="get" style="margin-bottom: 1em">
+  Últimos <input type="text" name="dias" value="{{ days }}" size="4"> dias ·
+  Origem
+  <select name="origem">
+    <option value="">todas</option>
+    {% for value, label in sources %}<option value="{{ value }}" {% if value == source %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select> ·
+  Operação contém <input type="text" name="operacao" value="{{ operation }}" size="24">
+  <input type="submit" value="Filtrar">
+</form>
+
+<p class="perf-help">
+  Tempos médios em milissegundos. <b>Visto</b> é o tempo que o usuário esperou (no navegador; sem ele, o do manifold).
+  <b>Rede navegador ↔ manifold</b> inclui internet, TLS e Caddy. <b>Motores</b> são budget, pricebook e composition somados.
+  <b>Sem medição</b> é chamada a serviço com PERF_ENABLED desligado. As operações vêm na ordem do tempo somado (onde otimizar rende mais).
+</p>
+
+<table class="perf-table">
+  <thead>
+    <tr>
+      <th>Operação</th><th>Nº</th><th>Visto (média)</th><th>Visto (p95)</th><th>Consultas</th>
+      {% for label in parts %}<th>{{ label }}</th>{% endfor %}
+      <th>Gargalo</th><th>Tipo</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+      <tr>
+        <td>{{ row.operation }}{% if row.errors %} <small>({{ row.errors }} com erro)</small>{% endif %}</td>
+        <td>{{ row.count }}</td>
+        <td>{{ row.mean_seen|floatformat:0 }}</td>
+        <td>{{ row.p95_seen|floatformat:0 }}</td>
+        <td>{{ row.mean_queries|floatformat:1 }}</td>
+        {% for label, value in row.parts %}
+          <td {% if label == row.bottleneck %}class="perf-hot"{% endif %}>{{ value|floatformat:0 }}</td>
+        {% endfor %}
+        <td>{{ row.bottleneck }}</td>
+        <td>{{ row.bottleneck_category }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="14">Nenhuma medição no período.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

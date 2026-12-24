@@ -20,4 +20,6 @@ urlpatterns = [
         "api/integrations/",
         include("apps.integrations.api.urls"),
     ),
+    # Medição de desempenho (apps/perf): o eng-app manda o tempo visto.
+    path("api/perf/", include("apps.perf.urls")),
 ]

@@ -299,7 +299,7 @@ CORS_EXPOSE_HEADERS = ["Retry-After"]
 # Medição de desempenho (apps/perf): liga e desliga no admin (Desempenho ›
 # Medições). Desligada, o middleware só confere a chave (lida a cada 5 s).
 # PERF_ENABLED=True no ambiente força a medição ligada.
-from apps.perf.timing import ENABLED as PERF_ENABLED  # noqa: E402
+from apps.perf.timing import ENABLED as PERF_ENABLED  # noqa: E402, F401
 
 MIDDLEWARE.insert(0, "apps.perf.middleware.ManifoldPerfMiddleware")
 CORS_EXPOSE_HEADERS += ["Server-Timing", "X-Perf-Id"]

@@ -6,6 +6,7 @@ from django.utils import timezone
 
 from apps.perf import switch, timing
 from apps.perf.models import PerfSample, PerfSwitch
+from apps.perf.summary import CATEGORIES, PARTS, summarize
 
 DURATIONS = (("1", "1 hora"), ("4", "4 horas"), ("24", "24 horas"), ("", "até desligar"))
 
@@ -21,7 +22,6 @@ def switch_context():
         "perf_durations": DURATIONS,
         "perf_expired": current.enabled and not on,
     }
-from apps.perf.summary import CATEGORIES, PARTS, summarize
 
 
 def _ms(value):

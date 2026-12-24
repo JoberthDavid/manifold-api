@@ -219,6 +219,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
             sorted(ServiceTechnicalEndpoint.objects.filter(service=budget).values_list("endpoint__path", flat=True)),
             [
                 "/api/integrations/composition-engine/calcular-composicao/",
+                "/api/integrations/composition-engine/calcular-composicoes-lote/",
                 "/api/integrations/composition-engine/calcular-detalhe-composicao/",
                 "/api/integrations/composition-engine/fatores-transporte-composicao-orcamento/",
                 "/api/integrations/composition-engine/fatores-transporte-composicao/",

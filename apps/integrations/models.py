@@ -4,6 +4,8 @@ from django.conf import settings
 from django.db import models
 from django.utils.text import slugify
 
+from apps.integrations.validators import ServiceURLValidator
+
 
 class IntegrationType(models.TextChoices):
     REST_API = "REST_API", "API REST"
@@ -67,9 +69,11 @@ class Integration(models.Model):
         default=AuthenticationType.NONE,
         verbose_name="autenticação",
     )
-    base_url = models.URLField(
+    base_url = models.CharField(
         max_length=500,
+        validators=[ServiceURLValidator()],
         verbose_name="URL base",
+        help_text="Público (https://budget.exemplo.com.br) ou interno do Docker (http://budget-engine:8000).",
     )
     enabled = models.BooleanField(
         default=True,
@@ -298,10 +302,10 @@ class EnvironmentSettings(models.Model):
     o próprio admin foi aberto (manifold.<domínio> → pricebook.<domínio>...).
     """
 
-    manifold_url = models.URLField("manifold-api", max_length=255)
-    pricebook_url = models.URLField("pricebook-engine", max_length=255)
-    composition_engine_url = models.URLField("composition-engine", max_length=255)
-    budget_engine_url = models.URLField("budget-engine", max_length=255)
+    manifold_url = models.CharField("manifold-api", max_length=255, validators=[ServiceURLValidator()])
+    pricebook_url = models.CharField("pricebook-engine", max_length=255, validators=[ServiceURLValidator()])
+    composition_engine_url = models.CharField("composition-engine", max_length=255, validators=[ServiceURLValidator()])
+    budget_engine_url = models.CharField("budget-engine", max_length=255, validators=[ServiceURLValidator()])
     updated_at = models.DateTimeField("Atualizado em", auto_now=True)
 
     class Meta:

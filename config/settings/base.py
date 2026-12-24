@@ -296,6 +296,12 @@ CORS_ALLOWED_ORIGINS = env_list(
 CORS_EXPOSE_HEADERS = ["Retry-After"]
 
 
+# A integração budget-engine tem mais de 100 operações, e cada uma vira uns
+# 8 campos no formulário do admin: o limite padrão (1000) devolvia
+# "Bad Request (400)" ao salvar.
+DATA_UPLOAD_MAX_NUMBER_FIELDS = 10_000
+
+
 # Medição de desempenho (apps/perf): liga e desliga no admin (Desempenho ›
 # Medições). Desligada, o middleware só confere a chave (lida a cada 5 s).
 # PERF_ENABLED=True no ambiente força a medição ligada.

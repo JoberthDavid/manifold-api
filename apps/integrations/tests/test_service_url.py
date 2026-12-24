@@ -22,3 +22,7 @@ def test_aceita_publico_e_interno(url):
 def test_recusa_invalido(url):
     with pytest.raises(ValidationError):
         ServiceURLValidator()(url)
+
+
+def test_formulario_do_admin_comporta_integracao_com_muitas_operacoes(settings):
+    assert settings.DATA_UPLOAD_MAX_NUMBER_FIELDS >= 5000

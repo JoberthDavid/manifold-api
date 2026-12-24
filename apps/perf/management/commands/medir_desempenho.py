@@ -19,7 +19,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from apps.accounts.models import User
 from apps.integrations.gateway import IntegrationGateway
-from apps.integrations.models import Integration, IntegrationOperation
+from apps.integrations.models import IntegrationOperation
 from apps.perf import timing
 from apps.perf.models import PerfSample
 from apps.perf.summary import OperationSummary

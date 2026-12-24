@@ -61,8 +61,27 @@ class JwtSigningKeyService:
 
         return key
 
+    # Chave já decifrada e carregada, por (kid, texto cifrado): decifrar e
+    # ler o PEM a cada JWT emitido custava CPU em toda chamada repassada.
+    # A chave ativa continua lida do banco, então trocar ou desativar a
+    # chave vale na hora.
+    _private_keys: dict[tuple[str, str], Ed25519PrivateKey] = {}
+
     @classmethod
     def get_private_key(cls, key: JwtSigningKey) -> Ed25519PrivateKey:
+        cache_key = (key.kid, key.private_key)
+        cached = cls._private_keys.get(cache_key)
+        if cached is not None:
+            return cached
+
+        private_key = cls._load_private_key(key)
+        if len(cls._private_keys) > 16:
+            cls._private_keys.clear()
+        cls._private_keys[cache_key] = private_key
+        return private_key
+
+    @classmethod
+    def _load_private_key(cls, key: JwtSigningKey) -> Ed25519PrivateKey:
         private_key_value = JwtKeyEncryptionService.decrypt(
             key.private_key
         )

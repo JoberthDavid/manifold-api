@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import re
 import secrets
+from datetime import timedelta
 
 from django.utils import timezone
 
@@ -19,6 +20,7 @@ class ServiceCredentialError(Exception):
 class ServiceCredentialService:
     TOKEN_BYTES = 32
     PREFIX_LENGTH = 6
+    LAST_USED_RESOLUTION = timedelta(minutes=1)
 
     @classmethod
     def create(
@@ -136,10 +138,18 @@ class ServiceCredentialService:
         ):
             return None
 
-        credential.last_used_at = timezone.now()
-        credential.save(
-            update_fields=("last_used_at",),
-        )
+        # Grava o último uso no máximo uma vez por minuto: cada chamada entre
+        # serviços passa aqui, e gravar sempre punha as threads em fila no
+        # bloqueio da mesma linha.
+        now = timezone.now()
+        if (
+            credential.last_used_at is None
+            or now - credential.last_used_at >= cls.LAST_USED_RESOLUTION
+        ):
+            credential.last_used_at = now
+            credential.save(
+                update_fields=("last_used_at",),
+            )
 
         return credential
 

@@ -40,17 +40,21 @@ class IntegrationRequestAuthentication(BaseAuthentication):
                 "Credenciais de autenticação inválidas."
             )
 
-        user = SessionService.authenticate_session(token)
-
-        if user is not None:
-            return user, token
-
+        # Credencial de serviço primeiro: as chamadas entre serviços são a
+        # maioria (milhares por cálculo de orçamento) e assim não pagam a
+        # busca de sessão de usuário. Os dois tokens são aleatórios e não
+        # se confundem.
         credential = ServiceCredentialService.authenticate(
             token=token,
         )
 
         if credential is not None:
             return credential, token
+
+        user = SessionService.authenticate_session(token)
+
+        if user is not None:
+            return user, token
 
         raise AuthenticationFailed(
             "Credenciais de autenticação inválidas."

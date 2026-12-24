@@ -135,7 +135,8 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual((canteiro.http_method, canteiro.path), ("PUT", "/budgets/{budget_id}/canteiro"))
         self.assertEqual(
             set(canteiro.request_schema["body"]),
-            {"manual_segment_length_km", "installations", "cmcc", "cmcc_source", "container_life_months", "manual_cp"},
+            {"manual_segment_length_km", "installations", "cmcc", "cmcc_source", "container_life_months", "manual_cp",
+             "site_latitude", "site_longitude"},
         )
         composition = IntegrationOperation.objects.get(slug="criar-composicao-canteiro")
         self.assertEqual(

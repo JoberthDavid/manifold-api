@@ -34,7 +34,7 @@ class ConfigureLocalEnvironmentTests(TestCase):
                 ("budget-engine", AuthenticationType.MANIFOLD_JWT),
             },
         )
-        self.assertEqual(IntegrationOperation.objects.count(), 150)
+        self.assertEqual(IntegrationOperation.objects.count(), 151)
         bdi = IntegrationOperation.objects.get(slug="atualizar-bdi")
         self.assertEqual(bdi.integration.slug, "budget-engine")
         self.assertEqual((bdi.http_method, bdi.path), ("PUT", "/bdi/{bdi_id}"))
@@ -268,10 +268,10 @@ class ConfigureLocalEnvironmentTests(TestCase):
         self.assertEqual(tokens_again, {})
         self.assertIn("mantenha o token atual", output_again)
         self.assertEqual(JwtSigningKey.objects.count(), 1)
-        self.assertEqual(IntegrationOperation.objects.count(), 150)
-        self.assertEqual(TechnicalEndpoint.objects.count(), 150)
+        self.assertEqual(IntegrationOperation.objects.count(), 151)
+        self.assertEqual(TechnicalEndpoint.objects.count(), 151)
         self.assertEqual(ServiceCredential.objects.count(), 3)
-        self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 24)
+        self.assertEqual(ServiceTechnicalEndpoint.objects.count(), 25)
 
 
 class RetiredOperationTests(TestCase):

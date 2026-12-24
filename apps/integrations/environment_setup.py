@@ -169,6 +169,20 @@ INTEGRATIONS = [
                 },
             },
             {
+                # Várias composições do orçamento numa chamada, cada uma com
+                # o seu FIT (items); as consultas ao pricebook saem uma vez
+                # por código no lote.
+                "slug": "calcular-composicoes-lote",
+                "name": "Calcular composições em lote",
+                "method": "POST",
+                "path": "/compositions/calculate-batch",
+                "scopes": ["composition:calculate"],
+                "schema": {
+                    "query": COMPOSITION_CONTEXT,
+                    "body": same_names("items", "input_values", "compositions"),
+                },
+            },
+            {
                 "slug": "calcular-detalhe-composicao",
                 "name": "Calcular detalhe composição",
                 "method": "POST",
@@ -1634,6 +1648,7 @@ SERVICES = {
         "env": "MANIFOLD_API_TOKEN",
         "calls": [
             ("composition-engine", "calcular-composicao"),
+            ("composition-engine", "calcular-composicoes-lote"),
             ("composition-engine", "valorizar-insumos-composicao"),
             # Relatórios: marcha de cálculo de cada composição (principais e auxiliares).
             ("composition-engine", "calcular-detalhe-composicao"),

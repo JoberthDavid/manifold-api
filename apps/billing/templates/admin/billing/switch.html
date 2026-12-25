@@ -1,0 +1,52 @@
+<div class="module" style="padding: 10px 12px; margin-bottom: 16px">
+  <div style="display: flex; gap: 24px; align-items: center; flex-wrap: wrap">
+    <strong>Chave da cobrança</strong>
+
+    <div style="display: flex; gap: 8px; align-items: center">
+      <span>Integração com o Asaas:</span>
+      {% if billing_switch.integration_enabled %}
+        <span style="color: var(--message-success-fg, green)">● ligada</span>
+      {% else %}
+        <span>○ desligada</span>
+      {% endif %}
+      <form method="post" action="{% url 'admin:billing_billingaccount_switch' %}" style="margin: 0">
+        {% csrf_token %}
+        <input type="hidden" name="opcao" value="integracao">
+        {% if billing_switch.integration_enabled %}
+          <input type="hidden" name="acao" value="desligar">
+          <input type="submit" value="Desligar"{% if billing_switch.enforcement_enabled %} disabled title="Desligue o bloqueio antes"{% endif %}>
+        {% else %}
+          <input type="hidden" name="acao" value="ligar">
+          <input type="submit" class="default" value="Ligar">
+        {% endif %}
+      </form>
+    </div>
+
+    <div style="display: flex; gap: 8px; align-items: center">
+      <span>Bloqueio (somente leitura sem assinatura):</span>
+      {% if billing_switch.enforcement_enabled %}
+        <span style="color: var(--message-success-fg, green)">● ligado</span>
+      {% else %}
+        <span>○ desligado</span>
+      {% endif %}
+      <form method="post" action="{% url 'admin:billing_billingaccount_switch' %}" style="margin: 0">
+        {% csrf_token %}
+        <input type="hidden" name="opcao" value="bloqueio">
+        {% if billing_switch.enforcement_enabled %}
+          <input type="hidden" name="acao" value="desligar">
+          <input type="submit" value="Desligar">
+        {% else %}
+          <input type="hidden" name="acao" value="ligar">
+          <input type="submit" class="default" value="Ligar"{% if not billing_switch.integration_enabled %} disabled title="Ligue a integração antes"{% endif %}>
+        {% endif %}
+      </form>
+    </div>
+  </div>
+
+  <p class="help" style="margin: 8px 0 0">
+    {% if billing_switch.first_enforced_at %}Virada: {{ billing_switch.first_enforced_at|date:"d/m/Y H:i" }} · {% endif %}
+    {% if billing_switch.changed_by %}Última alteração por {{ billing_switch.changed_by }} em {{ billing_switch.changed_at|date:"d/m/Y H:i" }} · {% endif %}
+    O bloqueio chega aos usuários em até 5 minutos.
+    Desligar a chave não cancela nem pausa as assinaturas no Asaas, que continuam cobrando.
+  </p>
+</div>

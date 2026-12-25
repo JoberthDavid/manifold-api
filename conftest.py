@@ -44,3 +44,13 @@ def _cache_limpo():
     cache.clear()
     yield
     cache.clear()
+
+
+@pytest.fixture(autouse=True)
+def _chave_da_cobranca_relida():
+    """A chave da cobrança (cache de 5 s por processo) não passa de um teste a outro."""
+    from apps.billing import switch
+
+    switch.forget()
+    yield
+    switch.forget()

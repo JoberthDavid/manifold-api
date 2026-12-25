@@ -45,8 +45,12 @@ def team_ids(user) -> list[int]:
 
 
 def jwt_claims(user) -> dict:
+    from apps.billing.access import claims as billing_claims
+
+    teams = team_ids(user)
     return {
         "email": user.email,
-        "teams": team_ids(user),
+        "teams": teams,
         "superuser": bool(user.is_superuser),
+        "billing": billing_claims(user, teams),
     }

@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "apps.communications",
     "apps.security",
     "apps.perf",
+    "apps.billing",
 ]
 
 
@@ -326,3 +327,11 @@ LOGGING = {
         "django": {"handlers": ["console"], "level": "INFO", "propagate": False},
     },
 }
+
+
+# Cobrança por assinatura no Asaas (apps/billing, docs/integracao-asaas.md).
+# A integração e o bloqueio ligam e desligam no admin (Cobrança › Contas de
+# cobrança); aqui ficam só os valores do plano e os prazos.
+BILLING_PLAN_VALUE = os.environ.get("BILLING_PLAN_VALUE", "249.00")
+BILLING_TRIAL_DAYS = int(os.environ.get("BILLING_TRIAL_DAYS", "14"))
+BILLING_GRACE_DAYS = int(os.environ.get("BILLING_GRACE_DAYS", "7"))

@@ -59,7 +59,15 @@ class GatewayUserPermissionTests(TestCase):
         self.assertEqual(self.client.get(self.url).status_code, 200)
         kwargs = execute.call_args.kwargs
         self.assertEqual(kwargs["subject"], f"user:{self.user.pk}")
-        self.assertEqual(kwargs["claims"], {"email": "orc@example.com", "teams": [team.pk], "superuser": False})
+        self.assertEqual(
+            kwargs["claims"],
+            {
+                "email": "orc@example.com",
+                "teams": [team.pk],
+                "superuser": False,
+                "billing": {"enforced": False},
+            },
+        )
         self.assertEqual(user_access.allowed_operations(self.user), ["budget-engine/listar-projetos"])
 
         self.endpoint.enabled = False

@@ -50,11 +50,14 @@ O Asaas não participa da entrada de usuários: os links de cadastro e de convit
 
 ### 4.1 Cadastro público (novo)
 
-1. No eng-app, tela **Criar conta**: e-mail, nome de exibição, senha (com as regras de senha que já existem) e aceite dos termos de uso e da política de privacidade. O manifold guarda a data e a versão dos termos aceitos.
+1. No eng-app, tela **Criar conta**: e-mail, nome de exibição e aceite dos termos de uso e da política de privacidade. O manifold guarda a data e a versão dos termos aceitos (`MANIFOLD_TERMS_VERSION`).
 2. O manifold cria o usuário **inativo** e envia o link de confirmação (novo tipo de link, `confirmacao`, válido por 72 horas).
-3. Ao abrir o link, a conta é ativada e o teste pessoal de 14 dias começa.
+3. Ao abrir o link, a pessoa cria a senha (com as regras de senha que já existem), a conta é ativada e o teste pessoal de 14 dias começa. A senha só é definida no link: nada é guardado antes de a pessoa provar que o e-mail é dela, e ninguém consegue trocar a senha de um cadastro alheio ainda não confirmado.
 4. Proteções: limite de tentativas por IP e por e-mail (como o login e a redefinição de senha), resposta igual para e-mail novo e já cadastrado (não revela quem tem conta) e reenvio do link no máximo a cada 2 minutos.
-5. Conta inativa sem confirmação por 7 dias é apagada pelo comando de limpeza, para não guardar e-mails de quem não seguiu adiante.
+5. Conta inativa sem confirmação por 7 dias é apagada pelo comando `limpar_cadastros_pendentes` (cron diário; `--simular` só lista), para não guardar e-mails de quem não seguiu adiante.
+6. O cadastro abre e fecha na chave da cobrança no admin (seção 7.0) e começa **fechado**.
+
+Rotas: `GET/POST /api/auth/signup/` e `GET/POST /api/auth/signup/confirm/`.
 
 O usuário entra sem grupos. Os grupos que liberam as operações do gateway para quem se cadastra ficam numa configuração do manifold (`MANIFOLD_SIGNUP_GROUPS`), para o cadastro público dar acesso às mesmas telas de um orçamentista.
 
@@ -150,6 +153,7 @@ Painel no topo da lista de contas de cobrança, com um botão para cada opção:
 
 - **Integração:** liga a tela de Assinatura, a criação de clientes e assinaturas no Asaas e o processamento dos webhooks. Desligada, os webhooks só são registrados, sem efeito nas contas. Vale na hora.
 - **Bloqueio:** liga o modo somente leitura dos domínios sem conta válida. Chega aos usuários pelo JWT, que vale 5 minutos, então o efeito leva até 5 minutos, sem reiniciar nada.
+- **Cadastro público:** terceiro botão do painel, independente dos outros dois. Começa fechado.
 - Bloqueio ligado com integração desligada é impedido: o cliente seria bloqueado sem ter como pagar. Desligar a integração com o bloqueio ligado também é impedido; desligue o bloqueio antes.
 - Desligar a chave **não** cancela nem pausa as assinaturas no Asaas, que continuam cobrando. O painel mostra esse aviso.
 - A chave é lida do banco no máximo a cada 5 segundos por processo.

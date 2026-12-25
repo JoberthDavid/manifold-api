@@ -14,6 +14,8 @@ from .throttling import (
     LoginIPThrottle,
     PasswordResetEmailThrottle,
     PasswordResetIPThrottle,
+    SignupEmailThrottle,
+    SignupIPThrottle,
     TwoFactorIPThrottle,
 )
 from .serializers import (
@@ -158,8 +160,10 @@ import re  # noqa: E402
 from django.core.exceptions import ValidationError as DjangoValidationError  # noqa: E402
 from django.db import transaction  # noqa: E402
 
-from apps.accounts import account_links  # noqa: E402
+from apps.accounts import account_links, signup  # noqa: E402
 from apps.accounts.models import Team, TeamMembership, User  # noqa: E402
+from apps.billing import limits as billing_limits  # noqa: E402
+from apps.billing import switch as billing_switch  # noqa: E402
 
 INVALID_LINK = "Link inválido ou vencido. Peça um novo."
 
@@ -192,6 +196,69 @@ class InviteView(APIView):
                 str(data.get("password") or ""),
                 first_name=data.get("first_name"),
                 last_name=data.get("last_name"),
+            )
+        except account_links.InvalidLink:
+            return Response({"detail": INVALID_LINK}, status=status.HTTP_400_BAD_REQUEST)
+        except DjangoValidationError as exc:
+            return _password_errors(exc)
+        return Response({"status": "ACTIVATED", "email": user.email})
+
+
+class SignupView(APIView):
+    """Cadastro público. GET: se está aberto e a versão dos termos. POST
+    {email, name, accept_terms}: sempre a mesma resposta, exista ou não
+    conta com o e-mail (não revela quem tem conta)."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [SignupIPThrottle, SignupEmailThrottle]
+
+    def get_throttles(self):
+        return super().get_throttles() if self.request.method == "POST" else []
+
+    def get(self, request):
+        return Response({"open": billing_switch.signup_on(), "terms_version": signup.terms_version()})
+
+    def post(self, request):
+        if not billing_switch.signup_on():
+            return Response(
+                {"detail": "O cadastro público está fechado.", "code": "cadastro_fechado"},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        data = request.data if isinstance(request.data, dict) else {}
+        try:
+            signup.request_signup(data)
+        except signup.SignupError as exc:
+            return Response(exc.errors, status=status.HTTP_400_BAD_REQUEST)
+        return Response(
+            {"detail": "Se o e-mail puder ser cadastrado, enviamos um link para confirmar. Confira a caixa de entrada."},
+            status=status.HTTP_202_ACCEPTED,
+        )
+
+
+class SignupConfirmView(APIView):
+    """GET ?token= mostra o e-mail do cadastro; POST {token, password}
+    confirma o e-mail, cria a senha e ativa a conta (começa o teste)."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [AccountLinkIPThrottle]
+
+    def get(self, request):
+        try:
+            challenge = account_links.find_link(request.query_params.get("token", ""), account_links.ChallengeType.SIGNUP)
+        except account_links.InvalidLink:
+            return Response({"detail": INVALID_LINK}, status=status.HTTP_400_BAD_REQUEST)
+        user = challenge.user
+        return Response({"email": user.email, "name": user.first_name})
+
+    def post(self, request):
+        data = request.data if isinstance(request.data, dict) else {}
+        try:
+            user = account_links.use_link(
+                str(data.get("token") or ""),
+                account_links.ChallengeType.SIGNUP,
+                str(data.get("password") or ""),
             )
         except account_links.InvalidLink:
             return Response({"detail": INVALID_LINK}, status=status.HTTP_400_BAD_REQUEST)
@@ -246,6 +313,7 @@ def _team(team: Team, user) -> dict:
     return {
         "id": team.id,
         "name": team.name,
+        "member_limit": billing_limits.team_limit(team),
         "is_admin": any(m.user_id == user.id and m.is_admin for m in memberships),
         "members": [
             {
@@ -253,6 +321,7 @@ def _team(team: Team, user) -> dict:
                 "email": m.user.email,
                 "name": f"{m.user.first_name} {m.user.last_name}".strip(),
                 "is_admin": m.is_admin,
+                "pending": not m.user.is_active,
             }
             for m in memberships
         ],
@@ -284,9 +353,19 @@ class TeamListView(APIView):
         members, missing = _users_by_email(data.get("member_emails") or [])
         if missing:
             return Response(
-                {"member_emails": [f"Sem conta ativa: {', '.join(missing)}. Peça o convite ao administrador."]},
+                {
+                    "member_emails": [
+                        f"Sem conta ativa: {', '.join(missing)}. Crie a equipe e convide por e-mail na tela da equipe."
+                    ]
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        try:
+            billing_limits.check_new_team(
+                1 + len({user.pk for user in members} - {request.user.pk}), user=request.user
+            )
+        except billing_limits.MemberLimitReached as exc:
+            return Response(exc.as_response_data(), status=status.HTTP_400_BAD_REQUEST)
         with transaction.atomic():
             team = Team.objects.create(name=name[:150], created_by=request.user)
             TeamMembership.objects.create(team=team, user=request.user, is_admin=True)
@@ -336,7 +415,9 @@ class TeamDetailView(APIView):
 
 
 class TeamMembersView(APIView):
-    """POST {email, is_admin}: inclui um membro (administradores)."""
+    """POST {email, is_admin}: inclui um membro (administradores). Sem conta
+    com o e-mail, cria a conta inativa e envia o convite (a pessoa entra só
+    com o acesso da equipe). Respeita o limite de membros do plano."""
 
     permission_classes = [IsAuthenticated]
 
@@ -346,11 +427,19 @@ class TeamMembersView(APIView):
             return error
         data = request.data if isinstance(request.data, dict) else {}
         users, missing = _users_by_email([data.get("email")])
+        target = users[0] if users else User.objects.filter(email__iexact=str(data.get("email") or "").strip()).first()
+        already_member = target is not None and team.memberships.filter(user=target).exists()
+        if not already_member:
+            try:
+                billing_limits.check_can_add(team, user=request.user)
+            except billing_limits.MemberLimitReached as exc:
+                return Response(exc.as_response_data(), status=status.HTTP_400_BAD_REQUEST)
         if missing or not users:
-            return Response(
-                {"email": ["Sem conta ativa com esse e-mail. Peça o convite ao administrador."]},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+            try:
+                signup.invite_to_team(team, str(data.get("email") or ""))
+            except signup.InviteError as exc:
+                return Response({"email": [exc.detail]}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(_team(team, request.user), status=status.HTTP_201_CREATED)
         membership, _ = TeamMembership.objects.get_or_create(team=team, user=users[0])
         membership.is_admin = bool(data.get("is_admin", membership.is_admin))
         membership.save(update_fields=["is_admin"])

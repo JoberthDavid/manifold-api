@@ -1,3 +1,4 @@
+import json
 import os
 from pathlib import Path
 
@@ -167,6 +168,8 @@ REST_FRAMEWORK = {
         "password_reset_ip": os.environ.get("MANIFOLD_THROTTLE_PASSWORD_RESET_IP", "10/hour"),
         "password_reset_email": os.environ.get("MANIFOLD_THROTTLE_PASSWORD_RESET_EMAIL", "3/hour"),
         "account_link_ip": os.environ.get("MANIFOLD_THROTTLE_ACCOUNT_LINK_IP", "30/hour"),
+        "signup_ip": os.environ.get("MANIFOLD_THROTTLE_SIGNUP_IP", "10/hour"),
+        "signup_email": os.environ.get("MANIFOLD_THROTTLE_SIGNUP_EMAIL", "3/hour"),
     },
     # Proxies na frente do manifold que acrescentam o IP do cliente ao
     # X-Forwarded-For (Caddy na VPS, borda do Railway). 0 usa o
@@ -335,3 +338,13 @@ LOGGING = {
 BILLING_PLAN_VALUE = os.environ.get("BILLING_PLAN_VALUE", "249.00")
 BILLING_TRIAL_DAYS = int(os.environ.get("BILLING_TRIAL_DAYS", "14"))
 BILLING_GRACE_DAYS = int(os.environ.get("BILLING_GRACE_DAYS", "7"))
+# Membros por equipe em cada plano, em JSON (contando o administrador).
+BILLING_PLAN_MEMBERS = json.loads(os.environ.get("BILLING_PLAN_MEMBERS", '{"mensal": 3}'))
+
+# Cadastro público (apps/accounts/signup.py): liga e desliga no admin, na
+# chave da cobrança. Grupos dados a quem se cadastra ou é convidado por uma
+# equipe (nomes separados por vírgula), versão dos termos aceitos e limite
+# diário de convites por equipe.
+MANIFOLD_SIGNUP_GROUPS = env_list("MANIFOLD_SIGNUP_GROUPS")
+MANIFOLD_TERMS_VERSION = os.environ.get("MANIFOLD_TERMS_VERSION", "2026-12")
+MANIFOLD_TEAM_INVITES_PER_DAY = int(os.environ.get("MANIFOLD_TEAM_INVITES_PER_DAY", "10"))

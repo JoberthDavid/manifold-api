@@ -41,6 +41,25 @@
         {% endif %}
       </form>
     </div>
+    <div style="display: flex; gap: 8px; align-items: center">
+      <span>Cadastro público no eng-app:</span>
+      {% if billing_switch.signup_enabled %}
+        <span style="color: var(--message-success-fg, green)">● aberto</span>
+      {% else %}
+        <span>○ fechado</span>
+      {% endif %}
+      <form method="post" action="{% url 'admin:billing_billingaccount_switch' %}" style="margin: 0">
+        {% csrf_token %}
+        <input type="hidden" name="opcao" value="cadastro">
+        {% if billing_switch.signup_enabled %}
+          <input type="hidden" name="acao" value="desligar">
+          <input type="submit" value="Fechar">
+        {% else %}
+          <input type="hidden" name="acao" value="ligar">
+          <input type="submit" class="default" value="Abrir">
+        {% endif %}
+      </form>
+    </div>
   </div>
 
   <p class="help" style="margin: 8px 0 0">

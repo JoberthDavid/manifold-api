@@ -31,7 +31,10 @@ def trial_end(account: BillingAccount, state: switch.State) -> datetime | None:
     """Fim efetivo do teste.
 
     Quem já existia antes da virada (primeira vez que o bloqueio foi
-    ligado) ganha os dias de teste a partir dela."""
+    ligado) ganha os dias de teste a partir dela. Teste pendente (conta
+    ainda não ativada) não vale."""
+    if account.trial_pending:
+        return None
     end = account.trial_ends_at
     first = state.first_enforced_at
     if first and account.created_at and account.created_at < first:

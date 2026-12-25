@@ -30,10 +30,12 @@ ChallengeType = AuthenticationChallenge.ChallengeType
 DURATIONS = {
     ChallengeType.INVITE: timedelta(hours=72),
     ChallengeType.PASSWORD_RESET: timedelta(hours=1),
+    ChallengeType.SIGNUP: timedelta(hours=72),
 }
 PAGES = {
     ChallengeType.INVITE: "convite",
     ChallengeType.PASSWORD_RESET: "redefinir-senha",
+    ChallengeType.SIGNUP: "confirmar-email",
 }
 # Um pedido de redefinição por e-mail a cada 2 minutos.
 RESET_COOLDOWN = timedelta(minutes=2)
@@ -109,7 +111,7 @@ def use_link(token: str, challenge_type: str, password: str, *, first_name=None,
 
     now = timezone.now()
     user.set_password(password)
-    if challenge_type == ChallengeType.INVITE:
+    if challenge_type in (ChallengeType.INVITE, ChallengeType.SIGNUP):
         user.is_active = True
         if first_name is not None:
             user.first_name = first_name.strip()[:150]
@@ -127,19 +129,25 @@ def _send(recipient: str, subject: str, body: str):
     return EmailServiceFactory.create().send(EmailMessage(recipient=recipient, subject=subject, body=body))
 
 
-def send_invite(user: User):
-    """Convite (admin): a conta fica inativa até a pessoa definir a senha."""
+def send_invite(user: User, team_name: str | None = None):
+    """Convite (admin do manifold ou administrador de uma equipe): a conta
+    fica inativa até a pessoa definir a senha."""
     if not user.has_usable_password() or not user.is_active:
         user.is_active = False
         user.set_unusable_password()
         user.save(update_fields=["is_active", "password"])
     link = issue_link(user, ChallengeType.INVITE)
+    intro = (
+        f"Você foi convidado(a) para a equipe {team_name} no Orçamento Infra.\n\n"
+        if team_name
+        else "Você foi convidado(a) para o Orçamento Infra.\n\n"
+    )
     result = _send(
         user.email,
         "Convite para o Orçamento Infra",
         (
-            "Você foi convidado(a) para o Orçamento Infra.\n\n"
-            "Para criar sua senha e ativar a conta, abra o link abaixo:\n\n"
+            intro
+            + "Para criar sua senha e ativar a conta, abra o link abaixo:\n\n"
             f"{link.url}\n\n"
             "O link vale por 72 horas e pode ser usado uma vez.\n"
             "No login, um código de verificação será enviado para este e-mail."

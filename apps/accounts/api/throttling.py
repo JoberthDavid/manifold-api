@@ -50,6 +50,14 @@ class PasswordResetEmailThrottle(_ScopedEmailThrottle):
     scope = "password_reset_email"
 
 
+class SignupIPThrottle(_ScopedIPThrottle):
+    scope = "signup_ip"
+
+
+class SignupEmailThrottle(_ScopedEmailThrottle):
+    scope = "signup_email"
+
+
 class AccountLinkIPThrottle(_ScopedIPThrottle):
     """Convite e confirmação da nova senha: tentativas de token por IP."""
 

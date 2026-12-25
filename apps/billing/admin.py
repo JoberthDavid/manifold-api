@@ -1,9 +1,10 @@
 from django.contrib import admin, messages
+from django.db.models import Count
 from django.http import HttpResponseNotAllowed, HttpResponseRedirect
 from django.urls import path, reverse
 from django.utils import timezone
 
-from apps.billing import access, switch
+from apps.billing import access, limits, switch
 from apps.billing.models import BillingAccount, BillingEvent, BillingSwitch
 
 
@@ -12,11 +13,32 @@ def switch_context():
     return {"billing_switch": BillingSwitch.load()}
 
 
+class OverMemberLimitFilter(admin.SimpleListFilter):
+    """Equipes com mais membros do que o plano permite (ex.: na virada)."""
+
+    title = "limite de membros"
+    parameter_name = "acima_do_limite"
+
+    def lookups(self, request, model_admin):
+        return (("sim", "acima do limite do plano"),)
+
+    def queryset(self, request, queryset):
+        if self.value() != "sim":
+            return queryset
+        over = []
+        rows = queryset.filter(owner_team__isnull=False).annotate(members=Count("owner_team__memberships"))
+        for account in rows:
+            limit = limits.plan_members(account.plan)
+            if limit is not None and account.members > limit:
+                over.append(account.pk)
+        return queryset.filter(pk__in=over)
+
+
 @admin.register(BillingAccount)
 class BillingAccountAdmin(admin.ModelAdmin):
     change_list_template = "admin/billing/billingaccount/change_list.html"
     list_display = ("domain", "status", "valid_now", "trial_end", "paid_until", "grace_until", "asaas_subscription_id")
-    list_filter = ("status", ("owner_team", admin.EmptyFieldListFilter))
+    list_filter = ("status", ("owner_team", admin.EmptyFieldListFilter), OverMemberLimitFilter)
     search_fields = ("owner_user__email", "owner_team__name", "asaas_customer_id", "asaas_subscription_id")
     readonly_fields = ("owner_user", "owner_team", "asaas_customer_id", "asaas_subscription_id", "created_at", "updated_at")
     list_select_related = ("owner_user", "owner_team")
@@ -32,6 +54,8 @@ class BillingAccountAdmin(admin.ModelAdmin):
     def trial_end(self, obj):
         if obj.status != BillingAccount.Status.TRIAL:
             return "—"
+        if obj.trial_pending:
+            return "na ativação da conta"
         end = access.trial_end(obj, switch.current())
         return timezone.localtime(end).strftime("%d/%m/%Y %H:%M") if end else "a partir da virada"
 
@@ -65,6 +89,9 @@ class BillingAccountAdmin(admin.ModelAdmin):
             if option == "integracao":
                 switch.turn_integration(on, request.user.email)
                 messages.success(request, "Integração com o Asaas " + ("ligada." if on else "desligada."))
+            elif option == "cadastro":
+                switch.turn_signup(on, request.user.email)
+                messages.success(request, "Cadastro público " + ("aberto." if on else "fechado."))
             elif option == "bloqueio":
                 switch.turn_enforcement(on, request.user.email)
                 messages.success(

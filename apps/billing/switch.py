@@ -17,6 +17,7 @@ CACHE_SECONDS = 5.0
 class State:
     integration: bool = False
     enforcement: bool = False
+    signup: bool = False
     first_enforced_at: datetime | None = None
 
 
@@ -45,6 +46,10 @@ def enforcement_on() -> bool:
     return current().enforcement
 
 
+def signup_on() -> bool:
+    return current().signup
+
+
 def _read() -> State:
     from apps.billing.models import BillingSwitch
 
@@ -57,6 +62,7 @@ def _read() -> State:
     return State(
         integration=row.integration_enabled,
         enforcement=row.integration_enabled and row.enforcement_enabled,
+        signup=row.signup_enabled,
         first_enforced_at=row.first_enforced_at,
     )
 
@@ -83,6 +89,17 @@ def turn_enforcement(on: bool, user_email: str):
     row.enforcement_enabled = on
     if on and row.first_enforced_at is None:
         row.first_enforced_at = timezone.now()
+    row.changed_by = user_email
+    row.save()
+    forget()
+    return row
+
+
+def turn_signup(on: bool, user_email: str):
+    from apps.billing.models import BillingSwitch
+
+    row = BillingSwitch.load()
+    row.signup_enabled = on
     row.changed_by = user_email
     row.save()
     forget()

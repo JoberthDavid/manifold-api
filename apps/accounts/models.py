@@ -82,6 +82,20 @@ class User(AbstractBaseUser, PermissionsMixin):
         verbose_name="data de atualização",
     )
 
+    # Cadastro público: quando e qual versão dos termos de uso e da
+    # política de privacidade a pessoa aceitou (LGPD).
+    terms_accepted_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="termos aceitos em",
+    )
+
+    terms_version = models.CharField(
+        max_length=20,
+        blank=True,
+        verbose_name="versão dos termos",
+    )
+
     objects = UserManager()
 
     USERNAME_FIELD = "email"
@@ -167,6 +181,7 @@ class AuthenticationChallenge(models.Model):
         EMAIL_OTP = "EMAIL_OTP", "Código por e-mail"
         INVITE = "INVITE", "Convite"
         PASSWORD_RESET = "PASSWORD_RESET", "Redefinição de senha"
+        SIGNUP = "SIGNUP", "Confirmação de cadastro"
 
     id = models.UUIDField(
         primary_key=True,

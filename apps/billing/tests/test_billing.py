@@ -193,3 +193,46 @@ class AccountsHelpersTests(TestCase):
         user = User.objects.create_user(email="a@example.com", password="x")
         self.assertEqual(accounts.create_for_user(user), user.billing_account)
         self.assertEqual(BillingAccount.objects.filter(owner_user=user).count(), 1)
+
+
+class PendingTrialTests(TestCase):
+    def test_usuario_inativo_fica_com_teste_pendente_ate_ativar(self):
+        user = User.objects.create_user(email="p@example.com", password=None, is_active=False)
+        account = user.billing_account
+        self.assertTrue(account.trial_pending)
+        state = switch.State(integration=True, enforcement=True, first_enforced_at=None)
+        self.assertIsNone(access.trial_end(account, state))
+        self.assertFalse(access.is_valid(account, state))
+
+        user.is_active = True
+        user.save()
+        account.refresh_from_db()
+        self.assertFalse(account.trial_pending)
+        self.assertTrue(access.is_valid(account, state))
+
+    def test_login_nao_consulta_a_conta(self):
+        user = User.objects.create_user(email="p@example.com", password="x")
+        user.last_login = timezone.now()
+        with self.assertNumQueries(1):
+            user.save(update_fields=["last_login"])
+
+    def test_admin_abre_e_fecha_o_cadastro(self):
+        admin_user = User.objects.create_superuser(email="admin@example.com", password="x")
+        self.client.force_login(admin_user)
+        url = reverse("admin:billing_billingaccount_switch")
+        self.client.post(url, {"opcao": "cadastro", "acao": "ligar"})
+        self.assertTrue(switch.signup_on())
+        self.client.post(url, {"opcao": "cadastro", "acao": "desligar"})
+        self.assertFalse(switch.signup_on())
+
+    def test_filtro_de_equipes_acima_do_limite(self):
+        admin_user = User.objects.create_superuser(email="admin@example.com", password="x")
+        team = Team.objects.create(name="Grande")
+        for index in range(4):
+            member = User.objects.create_user(email=f"m{index}@example.com", password="x")
+            TeamMembership.objects.create(team=team, user=member)
+        Team.objects.create(name="Pequena")
+        self.client.force_login(admin_user)
+        response = self.client.get(reverse("admin:billing_billingaccount_changelist") + "?acima_do_limite=sim")
+        self.assertContains(response, "equipe Grande")
+        self.assertNotContains(response, "equipe Pequena")

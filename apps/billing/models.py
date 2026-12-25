@@ -17,6 +17,7 @@ class BillingSwitch(models.Model):
 
     integration_enabled = models.BooleanField("integração ligada", default=False)
     enforcement_enabled = models.BooleanField("bloqueio ligado", default=False)
+    signup_enabled = models.BooleanField("cadastro público ligado", default=False)
     first_enforced_at = models.DateTimeField("bloqueio ligado pela primeira vez em", null=True, blank=True)
     changed_by = models.CharField("alterada por", max_length=254, blank=True)
     changed_at = models.DateTimeField("alterada em", auto_now=True)
@@ -66,6 +67,7 @@ class BillingAccount(models.Model):
     plan = models.CharField("plano", max_length=40, default="mensal")
     status = models.CharField("situação", max_length=20, choices=Status.choices, default=Status.TRIAL)
     trial_ends_at = models.DateTimeField("fim do teste", null=True, blank=True)
+    trial_pending = models.BooleanField("teste começa na ativação", default=False)
     paid_until = models.DateTimeField("pago até", null=True, blank=True)
     grace_until = models.DateTimeField("fim da carência", null=True, blank=True)
     asaas_customer_id = models.CharField("cliente no Asaas", max_length=60, blank=True)

@@ -20,7 +20,7 @@ Cobrar o acesso ao sistema por assinatura no Asaas, sem guardar no manifold dado
 | Acesso bloqueado | **Só leitura e exportação**: o usuário vê e exporta, mas não cria nem altera nada naquele domínio. |
 | Nota fiscal | Emitida automaticamente pelo Asaas, se atender o município da empresa (confirmar com o contador e no sandbox). |
 | Usuários atuais | Ganham 14 dias de teste a partir da virada. |
-| Liga/desliga | O bloqueio só vale com `BILLING_ENFORCED=True` (padrão False), como na medição de desempenho. |
+| Liga/desliga | **Chave da cobrança** no admin do manifold, com duas opções independentes: integração e bloqueio (seção 6). Ambas começam desligadas. |
 
 ## 3. Domínios de cobrança
 
@@ -70,7 +70,7 @@ Onde cada parte fica:
 | owner_user (FK, opcional) | conta pessoal |
 | owner_team (FK, opcional) | conta da equipe |
 | plan | código do plano (hoje `mensal-249`) |
-| status | trial, active, past_due, canceled, blocked |
+| status | trial, none (sem assinatura), active, past_due, canceled, blocked |
 | trial_ends_at | fim do teste grátis (vazio se não houver) |
 | paid_until | até quando o último pagamento cobre |
 | grace_until | fim da carência, quando há cobrança vencida |
@@ -93,7 +93,33 @@ Restrições: exatamente um entre owner_user e owner_team; uma conta por dono.
 
 O conteúdo completo do webhook **não** é gravado, porque traz dados do pagador.
 
-## 6. Regra de acesso
+**BillingSwitch** (chave da cobrança, uma linha só, como a `PerfSwitch`)
+
+| Campo | Uso |
+|---|---|
+| integration_enabled | integração com o Asaas ligada |
+| enforcement_enabled | bloqueio ligado |
+| first_enforced_at | primeira vez que o bloqueio foi ligado (a "virada"); nunca é apagado |
+| changed_by, changed_at | quem mudou e quando |
+
+## 6. Chave da cobrança e regra de acesso
+
+### 6.0 Chave no admin
+
+Painel no topo da lista de contas de cobrança, com um botão para cada opção:
+
+| Integração | Bloqueio | Para quê |
+|---|---|---|
+| desligada | desligado | situação de hoje |
+| ligada | desligado | testar ou vender sem bloquear ninguém |
+| ligada | ligado | cobrança valendo |
+
+- **Integração:** liga a tela de Assinatura, a criação de clientes e assinaturas no Asaas e o processamento dos webhooks. Desligada, os webhooks só são registrados, sem efeito nas contas. Vale na hora.
+- **Bloqueio:** liga o modo somente leitura dos domínios sem conta válida. Chega aos usuários pelo JWT, que vale 5 minutos, então o efeito leva até 5 minutos, sem reiniciar nada.
+- Bloqueio ligado com integração desligada é impedido: o cliente seria bloqueado sem ter como pagar. Desligar a integração com o bloqueio ligado também é impedido; desligue o bloqueio antes.
+- Desligar a chave **não** cancela nem pausa as assinaturas no Asaas, que continuam cobrando. O painel mostra esse aviso.
+- A chave é lida do banco no máximo a cada 5 segundos por processo.
+- As chaves secretas do Asaas continuam no `.env` e não aparecem no admin.
 
 ### 6.1 Conta válida
 
@@ -103,9 +129,12 @@ Calculada pelas datas no momento da consulta, sem depender de tarefa agendada:
 - active e `agora < paid_until`;
 - past_due e `agora < grace_until`;
 - canceled e `agora < paid_until` (usa até o fim do período pago);
+- none (sem assinatura e sem teste): nunca;
 - blocked: nunca.
 
-Com `BILLING_ENFORCED=False`, toda conta conta como válida. Superusuário e staff têm sempre todos os domínios liberados.
+Usuários e equipes que já existiam antes da virada: enquanto a conta estiver em trial, o teste termina no mais tarde entre o seu próprio fim e `first_enforced_at + 14 dias`. Assim os atuais ganham 14 dias a partir da virada sem nenhuma atualização em massa.
+
+Com o bloqueio desligado, toda conta conta como válida. Superusuário e staff têm sempre todos os domínios liberados.
 
 ### 6.2 Claim no JWT (manifold)
 
@@ -116,14 +145,19 @@ Com `BILLING_ENFORCED=False`, toda conta conta como válida. Superusuário e sta
   "enforced": true,
   "personal": true,
   "teams": [3, 7],
-  "personal_until": "2027-01-24",
-  "status": {"personal": "trial", "3": "active", "7": "past_due"}
+  "domains": {
+    "personal": {"status": "trial", "until": "2027-01-24T10:00:00-03:00"},
+    "3": {"status": "active", "until": "2027-02-10T00:00:00-03:00"},
+    "7": {"status": "past_due", "until": "2027-01-02T00:00:00-03:00"}
+  }
 }
 ```
 
 - `personal`: a conta pessoal é válida;
 - `teams`: equipes do usuário cuja conta é válida (subconjunto de `teams`);
-- `status` e `personal_until`: só para o eng-app mostrar avisos.
+- `domains`: situação e data-limite de cada domínio, só para o eng-app mostrar avisos.
+
+Com o bloqueio desligado, a claim é só `{"enforced": false}` e não custa nenhuma consulta.
 
 O login, o 2FA, as sessões e o `can_use` do gateway não mudam: a leitura continua liberada em qualquer situação.
 
@@ -198,7 +232,6 @@ Variáveis no `.env` da VPS:
 - `ASAAS_BASE_URL`: `https://api-sandbox.asaas.com/v3` no sandbox, `https://api.asaas.com/v3` na produção.
 - `ASAAS_API_KEY`: entre **aspas simples**, porque a chave começa com `$` e o docker compose interpreta o `$`. Prefixo `$aact_hmlg_` no sandbox e `$aact_prod_` na produção.
 - `ASAAS_WEBHOOK_TOKEN`: de 32 a 255 caracteres, sem espaços, diferente da chave da API.
-- `BILLING_ENFORCED`: False até a virada.
 - `BILLING_PLAN_VALUE=249.00`, `BILLING_TRIAL_DAYS=14`, `BILLING_GRACE_DAYS=7`.
 
 Cliente HTTP: reaproveita a sessão compartilhada do gateway, com os cabeçalhos `access_token` e `User-Agent: orcamentoinfra-manifold` (obrigatório para contas novas).
@@ -238,13 +271,13 @@ Sandbox:
 
 ## 13. Etapas de implementação
 
-1. **manifold, app billing:** modelos, migrations, contas trial (usuários novos, primeira equipe de cada usuário e migração dos atuais com 14 dias a partir da virada), regra de conta válida e claim `billing` no JWT. Tudo com `BILLING_ENFORCED=False`. Testes.
+1. **manifold, app billing:** modelos, migrations, contas de cobrança (teste para usuários novos e para a primeira equipe de cada usuário; contas para os usuários e equipes atuais), regra de conta válida e claim `billing` no JWT. Chave da cobrança no admin, começando desligada. Testes.
 2. **manifold, cliente Asaas:** `testar_asaas` e as operações de assinar, consultar e cancelar, por domínio.
 3. **budget-engine:** `who.can_write` e a verificação em cada operação de escrita (levantamento completo das views; conferir também os outros motores). Testes.
 4. **manifold, webhook:** endpoint, idempotência, tabela de eventos e `sincronizar_assinaturas`.
 5. **eng-app:** tela de Assinatura, faixa de aviso, modo somente leitura e tratamento do 402.
 6. **Sandbox na VPS:** criar a conta no sandbox, cadastrar o webhook, simular pagamento, atraso, estorno e cancelamento.
-7. **Virada:** chave e webhook de produção, conferir a nota fiscal no município, migrar os usuários atuais para o teste e ligar `BILLING_ENFORCED=True`.
+7. **Virada:** chave e webhook de produção, conferir a nota fiscal no município, ligar a integração e depois o bloqueio na chave do admin (os usuários atuais ganham os 14 dias a partir desse momento).
 
 ## 14. Pendências
 

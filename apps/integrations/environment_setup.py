@@ -383,9 +383,10 @@ INTEGRATIONS = [
                 "path": "/precos-asfalticos/",
                 "scopes": ["anp:read"],
                 "schema": {
+                    # locality__in: várias UFs ou regiões numa consulta.
                     "query": same_names(
-                        "product", "name", "scope", "locality", "month", "month_after", "month_before", "limit",
-                        "offset",
+                        "product", "name", "scope", "locality", "locality__in", "month", "month_after",
+                        "month_before", "limit", "offset",
                     )
                 },
             },

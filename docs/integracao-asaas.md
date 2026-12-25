@@ -14,13 +14,15 @@ Cobrar o acesso ao sistema por assinatura no Asaas, sem guardar no manifold dado
 | Usuário com assinatura própria que entra numa equipe | Mantém a própria assinatura e os próprios projetos, separados dos projetos e da assinatura da equipe. |
 | Usuário que sai de uma equipe pagante | Perde na hora o acesso aos projetos da equipe e recebe um aviso. Os projetos pessoais não mudam. |
 | Formas de pagamento | Cartão, boleto e Pix. A assinatura é criada pela API, e o cliente escolhe a forma na fatura do Asaas. |
-| Plano | Plano único de **R$ 249,00/mês**. Sem plano anual por enquanto; o modelo já fica preparado para outros planos. |
+| Plano | Plano único de **R$ 249,00/mês**: no domínio pessoal, para o próprio usuário; no domínio da equipe, para **até 3 membros**, contando o administrador (seção 10.1). Sem plano anual por enquanto; o modelo já fica preparado para outros planos. |
 | Teste grátis | 14 dias: na conta pessoal de cada usuário e só na primeira equipe que cada usuário criar. |
 | Carência | 7 dias após o vencimento de uma cobrança não paga. |
 | Acesso bloqueado | **Só leitura e exportação**: o usuário vê e exporta, mas não cria nem altera nada naquele domínio. |
 | Nota fiscal | Emitida automaticamente pelo Asaas, se atender o município da empresa (confirmar com o contador e no sandbox). |
 | Usuários atuais | Ganham 14 dias de teste a partir da virada. |
-| Liga/desliga | **Chave da cobrança** no admin do manifold, com duas opções independentes: integração e bloqueio (seção 6). Ambas começam desligadas. |
+| Entrada de usuários | **Cadastro público** no eng-app, com confirmação do e-mail. O convite pelo admin do manifold continua para casos especiais. |
+| Convidado pelo administrador da equipe | Fica **só com o acesso da equipe**: a conta pessoal começa sem assinatura e sem teste. |
+| Liga/desliga | **Chave da cobrança** no admin do manifold, com duas opções independentes: integração e bloqueio (seção 7). Ambas começam desligadas. |
 
 ## 3. Domínios de cobrança
 
@@ -38,10 +40,41 @@ Os itens próprios (`own_items`) seguem a mesma regra. A cobrança aproveita ess
 
 Teste grátis:
 
-- conta pessoal: 14 dias a partir do cadastro do usuário;
+- conta pessoal de quem se cadastra pelo eng-app ou é convidado pelo admin do manifold: 14 dias a partir da **ativação da conta** (confirmação do e-mail ou aceite do convite), e não da criação, para o prazo do link não consumir o teste;
+- conta pessoal de quem é convidado pelo administrador de uma equipe: **sem teste** (situação none); a pessoa trabalha nos projetos da equipe pela assinatura dela e pode assinar o domínio pessoal quando quiser;
 - conta de equipe: 14 dias a partir da criação da equipe, **apenas para a primeira equipe criada por cada usuário**, para evitar testes infinitos com equipes novas. As equipes seguintes já começam sem teste.
 
-## 4. Visão geral
+## 4. Entrada de usuários
+
+O Asaas não participa da entrada de usuários: os links de cadastro e de convite são enviados pelo manifold, com o mecanismo que já existe (`account_links`: token de uso único, só o hash no banco, link novo revoga o anterior).
+
+### 4.1 Cadastro público (novo)
+
+1. No eng-app, tela **Criar conta**: e-mail, nome de exibição, senha (com as regras de senha que já existem) e aceite dos termos de uso e da política de privacidade. O manifold guarda a data e a versão dos termos aceitos.
+2. O manifold cria o usuário **inativo** e envia o link de confirmação (novo tipo de link, `confirmacao`, válido por 72 horas).
+3. Ao abrir o link, a conta é ativada e o teste pessoal de 14 dias começa.
+4. Proteções: limite de tentativas por IP e por e-mail (como o login e a redefinição de senha), resposta igual para e-mail novo e já cadastrado (não revela quem tem conta) e reenvio do link no máximo a cada 2 minutos.
+5. Conta inativa sem confirmação por 7 dias é apagada pelo comando de limpeza, para não guardar e-mails de quem não seguiu adiante.
+
+O usuário entra sem grupos. Os grupos que liberam as operações do gateway para quem se cadastra ficam numa configuração do manifold (`MANIFOLD_SIGNUP_GROUPS`), para o cadastro público dar acesso às mesmas telas de um orçamentista.
+
+### 4.2 Convite pelo administrador da equipe (novo)
+
+1. Na tela da equipe, o administrador informa o e-mail.
+2. Se já existe conta ativa, entra na equipe como hoje.
+3. Se não existe, o manifold cria o usuário inativo com a conta pessoal **sem teste**, cria o vínculo com a equipe e envia o link de convite (o mesmo de hoje, 72 horas).
+4. Ao aceitar, a pessoa define a senha e já vê os projetos da equipe.
+5. Limite de convites por equipe e por dia, para a função não virar envio de e-mail em massa.
+
+### 4.3 Convite pelo admin do manifold (existente)
+
+Continua como está. O teste pessoal passa a começar no aceite do convite.
+
+### 4.4 E-mails de cobrança
+
+A fatura, os lembretes de vencimento e a nota fiscal são enviados pelo próprio Asaas ao e-mail de cobrança. O manifold não duplica esses e-mails; só mostra os avisos no eng-app (faixa de teste e de pagamento pendente).
+
+## 5. Visão geral
 
 ```
 eng-app ──(1) assinar──▶ manifold ──(2) cria cliente e assinatura──▶ Asaas
@@ -60,7 +93,7 @@ Onde cada parte fica:
 - **budget-engine:** uma verificação de escrita por domínio, reaproveitando o objeto que já lê as equipes do JWT (`who`).
 - **eng-app:** tela de Assinatura, avisos e modo somente leitura.
 
-## 5. Modelo de dados (manifold, apps/billing)
+## 6. Modelo de dados (manifold, apps/billing)
 
 **BillingAccount** (conta de cobrança)
 
@@ -72,6 +105,7 @@ Onde cada parte fica:
 | plan | código do plano (hoje `mensal-249`) |
 | status | trial, none (sem assinatura), active, past_due, canceled, blocked |
 | trial_ends_at | fim do teste grátis (vazio se não houver) |
+| trial_pending | o teste ainda não começou: começa na ativação da conta (confirmação do e-mail ou aceite do convite) |
 | paid_until | até quando o último pagamento cobre |
 | grace_until | fim da carência, quando há cobrança vencida |
 | asaas_customer_id | id do cliente no Asaas (`cus_...`) |
@@ -102,9 +136,9 @@ O conteúdo completo do webhook **não** é gravado, porque traz dados do pagado
 | first_enforced_at | primeira vez que o bloqueio foi ligado (a "virada"); nunca é apagado |
 | changed_by, changed_at | quem mudou e quando |
 
-## 6. Chave da cobrança e regra de acesso
+## 7. Chave da cobrança e regra de acesso
 
-### 6.0 Chave no admin
+### 7.0 Chave no admin
 
 Painel no topo da lista de contas de cobrança, com um botão para cada opção:
 
@@ -121,7 +155,7 @@ Painel no topo da lista de contas de cobrança, com um botão para cada opção:
 - A chave é lida do banco no máximo a cada 5 segundos por processo.
 - As chaves secretas do Asaas continuam no `.env` e não aparecem no admin.
 
-### 6.1 Conta válida
+### 7.1 Conta válida
 
 Calculada pelas datas no momento da consulta, sem depender de tarefa agendada:
 
@@ -136,7 +170,7 @@ Usuários e equipes que já existiam antes da virada: enquanto a conta estiver e
 
 Com o bloqueio desligado, toda conta conta como válida. Superusuário e staff têm sempre todos os domínios liberados.
 
-### 6.2 Claim no JWT (manifold)
+### 7.2 Claim no JWT (manifold)
 
 `jwt_claims` ganha:
 
@@ -161,7 +195,7 @@ Com o bloqueio desligado, a claim é só `{"enforced": false}` e não custa nenh
 
 O login, o 2FA, as sessões e o `can_use` do gateway não mudam: a leitura continua liberada em qualquer situação.
 
-### 6.3 Escrita bloqueada (budget-engine)
+### 7.3 Escrita bloqueada (budget-engine)
 
 Novo método no objeto que já lê o JWT (`who`):
 
@@ -181,7 +215,7 @@ Leitura, cálculo, relatórios e exportação XLSX continuam liberados.
 
 A lista exata das operações de escrita sai do levantamento das views do budget-engine (e dos demais motores que gravem dados por usuário ou equipe) na etapa 3.
 
-## 7. Fluxo de assinatura
+## 8. Fluxo de assinatura
 
 1. No eng-app, tela **Assinatura**: o usuário escolhe "meus projetos" ou "projetos da equipe X" (só administradores) e informa CPF/CNPJ, nome ou razão social e e-mail de cobrança.
 2. O manifold chama `POST /v3/customers` com esses dados e `externalReference` = id da conta. Guarda só o `cus_...`. O CPF/CNPJ não é gravado nem registrado em log.
@@ -195,7 +229,7 @@ Cancelamento: `DELETE /v3/subscriptions/{id}`, a pedido do dono ou de um adminis
 
 Os nomes de campos e valores (`externalReference`, a forma "perguntar ao cliente", a listagem de cobranças da assinatura) serão conferidos no sandbox antes de implementar.
 
-## 8. Webhook
+## 9. Webhook
 
 Endpoint: `POST /api/billing/asaas/webhook/`, cadastrado no Asaas **com a barra final**, porque o Asaas não segue redirecionamentos 301/302 (o `APPEND_SLASH` do Django faria o webhook falhar).
 
@@ -219,20 +253,32 @@ O acesso é liberado no CONFIRMED, porque o RECEIVED pode chegar até 32 dias de
 
 Reconciliação: comando `sincronizar_assinaturas`, rodado uma vez por dia pelo cron da VPS. Ele consulta no Asaas cada assinatura e corrige o que um webhook perdido deixou errado.
 
-## 9. Mudanças de equipe
+## 10. Mudanças de equipe
 
 - **Usuário sai da equipe:** a equipe some de `teams` e de `billing.teams` no próximo token. O eng-app mostra o aviso "você não faz mais parte da equipe X". Os projetos pessoais e a conta pessoal não mudam.
 - **Usuário com assinatura própria entra numa equipe:** nada muda na conta pessoal. Os projetos pessoais seguem a conta pessoal, e os da equipe seguem a conta da equipe.
 - **Equipe excluída com assinatura ativa:** a exclusão cancela a assinatura no Asaas antes de apagar a equipe.
 
-## 10. Configuração e operação
+### 10.1 Limite de membros
+
+O plano de R$ 249,00/mês da equipe vale para **até 3 membros**, contando o administrador.
+
+- **O que conta:** membros da equipe mais convites pendentes (contas criadas pelo convite da equipe e ainda não ativadas).
+- **Onde é verificado:** ao criar a equipe com membros, ao adicionar membro e ao convidar por e-mail. Acima do limite, o manifold responde 400 com o código `limite_de_membros`, e o eng-app mostra "3 de 3 membros: o plano permite até 3".
+- **Equipes em teste:** o mesmo limite, para o teste mostrar o plano como ele é.
+- **Quando vale:** com o bloqueio ligado na chave da cobrança. Desligado, não há limite, como hoje.
+- **Equipes que já têm mais de 3 membros na virada:** ninguém é removido. A equipe só não aceita membros novos até ficar dentro do limite, e o admin do manifold mostra essas equipes.
+- **Superusuário:** sem limite.
+- **Configuração:** o limite fica por plano (`BILLING_PLAN_MEMBERS`, hoje `{"mensal": 3}`), para um plano maior no futuro ser só uma linha a mais.
+
+## 11. Configuração e operação
 
 Variáveis no `.env` da VPS:
 
 - `ASAAS_BASE_URL`: `https://api-sandbox.asaas.com/v3` no sandbox, `https://api.asaas.com/v3` na produção.
 - `ASAAS_API_KEY`: entre **aspas simples**, porque a chave começa com `$` e o docker compose interpreta o `$`. Prefixo `$aact_hmlg_` no sandbox e `$aact_prod_` na produção.
 - `ASAAS_WEBHOOK_TOKEN`: de 32 a 255 caracteres, sem espaços, diferente da chave da API.
-- `BILLING_PLAN_VALUE=249.00`, `BILLING_TRIAL_DAYS=14`, `BILLING_GRACE_DAYS=7`.
+- `BILLING_PLAN_VALUE=249.00`, `BILLING_TRIAL_DAYS=14`, `BILLING_GRACE_DAYS=7`, `BILLING_PLAN_MEMBERS` (padrão `{"mensal": 3}`).
 
 Cliente HTTP: reaproveita a sessão compartilhada do gateway, com os cabeçalhos `access_token` e `User-Agent: orcamentoinfra-manifold` (obrigatório para contas novas).
 
@@ -250,14 +296,16 @@ Sandbox:
 - o webhook é cadastrado separadamente em cada ambiente (limite de 10 por conta);
 - o token de ação crítica no sandbox é `000000`.
 
-## 11. eng-app
+## 12. eng-app
 
+- Telas **Criar conta** (link na tela de login) e **Confirmar e-mail** (aberta pelo link).
+- Na tela da equipe: convite por e-mail e contador de membros ("2 de 3").
 - Tela **Assinatura** no menu do usuário: um quadro para "meus projetos" e um para cada equipe que ele administra, com situação, datas, botão assinar, link da fatura em aberto e botão cancelar.
 - Faixa de aviso no topo durante o teste ("faltam N dias") e na carência ("pagamento pendente").
 - **Modo somente leitura** por domínio: lendo `billing` do token, os ícones de novo, editar e excluir ficam desabilitados nos projetos de domínio bloqueado, com um aviso e um link para a Assinatura.
 - O interceptor HTTP trata o 402 `assinatura_inativa` como segurança extra e leva à tela de Assinatura.
 
-## 12. LGPD: o que fica onde
+## 13. LGPD: o que fica onde
 
 | Dado | Asaas | Manifold |
 |---|---|---|
@@ -269,17 +317,18 @@ Sandbox:
 | Situação e datas da assinatura | sim | sim |
 | Conteúdo dos webhooks | — | não |
 
-## 13. Etapas de implementação
+## 14. Etapas de implementação
 
 1. **manifold, app billing:** modelos, migrations, contas de cobrança (teste para usuários novos e para a primeira equipe de cada usuário; contas para os usuários e equipes atuais), regra de conta válida e claim `billing` no JWT. Chave da cobrança no admin, começando desligada. Testes.
-2. **manifold, cliente Asaas:** `testar_asaas` e as operações de assinar, consultar e cancelar, por domínio.
-3. **budget-engine:** `who.can_write` e a verificação em cada operação de escrita (levantamento completo das views; conferir também os outros motores). Testes.
-4. **manifold, webhook:** endpoint, idempotência, tabela de eventos e `sincronizar_assinaturas`.
-5. **eng-app:** tela de Assinatura, faixa de aviso, modo somente leitura e tratamento do 402.
-6. **Sandbox na VPS:** criar a conta no sandbox, cadastrar o webhook, simular pagamento, atraso, estorno e cancelamento.
-7. **Virada:** chave e webhook de produção, conferir a nota fiscal no município, ligar a integração e depois o bloqueio na chave do admin (os usuários atuais ganham os 14 dias a partir desse momento).
+2. **manifold, entrada de usuários:** teste a partir da ativação, cadastro público com confirmação do e-mail, convite pelo administrador da equipe (conta pessoal sem teste), limite de 3 membros por equipe, limites de tentativas e limpeza das contas não confirmadas. Testes.
+3. **manifold, cliente Asaas:** `testar_asaas` e as operações de assinar, consultar e cancelar, por domínio.
+4. **budget-engine:** `who.can_write` e a verificação em cada operação de escrita (levantamento completo das views; conferir também os outros motores). Testes.
+5. **manifold, webhook:** endpoint, idempotência, tabela de eventos e `sincronizar_assinaturas`.
+6. **eng-app:** telas Criar conta e confirmação, convite e contador de membros ("2 de 3") na tela da equipe, tela de Assinatura, faixa de aviso, modo somente leitura e tratamento do 402.
+7. **Sandbox na VPS:** criar a conta no sandbox, cadastrar o webhook, simular pagamento, atraso, estorno e cancelamento.
+8. **Virada:** chave e webhook de produção, conferir a nota fiscal no município, ligar a integração e depois o bloqueio na chave do admin (os usuários atuais ganham os 14 dias a partir desse momento).
 
-## 14. Pendências
+## 15. Pendências
 
 - Confirmar com o contador a emissão de nota fiscal pelo Asaas no município.
 - Conferir no sandbox os nomes de campos citados no fluxo de assinatura.

@@ -1098,6 +1098,46 @@ INTEGRATIONS = [
                 "scopes": ["budgets:budgets:update"],
                 "schema": {"path": same_names("budget_id")},
             },
+            # Administração local de conservação rodoviária (Manual de Custos,
+            # Vol. 07): dimensionamento, estimativa da mão de obra e composição.
+            {
+                "slug": "consultar-administracao-local",
+                "name": "Consultar administração local do orçamento",
+                "method": "GET",
+                "path": "/budgets/{budget_id}/local-administration",
+                "scopes": ["budgets:budgets:read"],
+                "schema": {"path": same_names("budget_id")},
+            },
+            {
+                "slug": "atualizar-administracao-local",
+                "name": "Atualizar administração local do orçamento",
+                "method": "PUT",
+                "path": "/budgets/{budget_id}/local-administration",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {
+                    "path": same_names("budget_id"),
+                    "body": same_names(
+                        "dual_carriageway_km", "third_lane_km", "manual_lane_km", "workers_source", "manual_workers",
+                        "workers_basis", "adjustments", "extras", "controls",
+                    ),
+                },
+            },
+            {
+                "slug": "estimar-mao-de-obra-administracao-local",
+                "name": "Estimar mão de obra para a administração local",
+                "method": "POST",
+                "path": "/budgets/{budget_id}/local-administration/workforce",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("budget_id")},
+            },
+            {
+                "slug": "criar-composicao-administracao-local",
+                "name": "Criar composição da administração local",
+                "method": "POST",
+                "path": "/budgets/{budget_id}/local-administration/composition",
+                "scopes": ["budgets:budgets:update"],
+                "schema": {"path": same_names("budget_id")},
+            },
             # Relatórios do orçamento (planilha XLSX): gerados em segundo
             # plano; o arquivo volta em base64. Só leem o orçamento, então o
             # Revisor também gera (escopo de leitura).
